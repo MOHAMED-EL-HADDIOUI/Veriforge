@@ -1,0 +1,22 @@
+VeriForge {{ .Chart.AppVersion }} is deployed as "{{ .Release.Name }}".
+
+1. Reach the API:
+
+   kubectl port-forward svc/{{ include "veriforge.fullname" . }}-api {{ .Values.api.service.port }}:{{ .Values.api.service.port }}
+   curl localhost:{{ .Values.api.service.port }}/health
+
+2. Seed the demo project and run a first investigation (same flow the CLI uses):
+
+   curl -X POST localhost:{{ .Values.api.service.port }}/api/v1/investigations \
+        -H 'content-type: application/json' \
+        -d '{"question": "How are refunds processed?", "project_id": "prj_demo"}'
+
+   (Or, from a pod: kubectl exec deploy/{{ include "veriforge.fullname" . }}-api -- veriforge demo)
+
+3. The dashboard is served at http://localhost:{{ .Values.api.service.port }}/ and
+   interactive API docs at /docs.
+
+Note: this release runs the deterministic mock model provider
+(VF_MODEL_PROVIDER={{ .Values.env.VF_MODEL_PROVIDER }}). To use a live provider,
+set env.VF_MODEL_PROVIDER accordingly and supply keys from a Secret — never in
+values.yaml. See docs/deployment.md.

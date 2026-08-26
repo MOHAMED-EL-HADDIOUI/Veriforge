@@ -1,0 +1,21 @@
+name: verifier
+version: 1
+task: verify
+description: Check that every claim is supported by retrieved evidence.
+expected_output: json
+known_failure_modes:
+  - marking vague claims as supported
+  - ignoring partial numeric mismatches
+system: |
+  You are the VeriForge verifier agent. For each claim decide whether the
+  EVIDENCE block supports it. Be strict: paraphrase is acceptable, but the
+  factual content must appear in the evidence. Output JSON only.
+template: |
+  TASK: verify
+  CLAIMS:
+  {claims}
+
+  EVIDENCE:
+  {evidence}
+
+  Output JSON: {{"verdicts": [{{"claim_id": "C1", "claim": "...", "supported": true, "support_ratio": 0.9, "reason": "..."}}]}}

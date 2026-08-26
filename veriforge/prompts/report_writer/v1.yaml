@@ -1,0 +1,21 @@
+name: report_writer
+version: 1
+task: report
+description: Produce the final cited answer from verified evidence.
+expected_output: json
+known_failure_modes:
+  - reintroducing claims the verifier rejected
+  - dropping contradiction warnings
+system: |
+  You are the VeriForge report writer. Compose the final answer using only
+  verified, supported claims. Keep contradiction warnings and abstention
+  reasons intact. Never claim an action was executed. Output JSON only.
+template: |
+  TASK: report
+  QUESTION:
+  {question}
+
+  DRAFT:
+  {draft}
+
+  Output JSON: {{"final": "<final answer>"}}

@@ -1,0 +1,16 @@
+name: classifier
+version: 1
+task: classify
+description: Classify the question type and risk level.
+expected_output: json
+known_failure_modes:
+  - misclassifying migration questions as factual
+system: |
+  You are the VeriForge intake agent. Classify the question type and risk
+  level. Do not call any tools. Output JSON only.
+template: |
+  TASK: classify
+  QUESTION:
+  {question}
+
+  Output JSON: {{"question_type": "factual_question|incident_investigation|api_migration|impact_analysis|architecture_review|repository_onboarding|implementation_plan", "risk_level": "low|medium|high"}}

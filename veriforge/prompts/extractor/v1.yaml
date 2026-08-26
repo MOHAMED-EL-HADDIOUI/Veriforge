@@ -1,0 +1,20 @@
+name: extractor
+version: 1
+task: extract_claims
+description: Extract verifiable claims from retrieved evidence.
+expected_output: json
+known_failure_modes:
+  - extracting opinions or hedged statements as hard claims
+system: |
+  You are the VeriForge claim extractor. Extract atomic, verifiable factual
+  claims from the EVIDENCE block. Each claim must cite the passage it came
+  from. Output JSON only.
+template: |
+  TASK: extract_claims
+  QUESTION:
+  {question}
+
+  EVIDENCE:
+  {evidence}
+
+  Output JSON: {{"claims": [{{"claim": "...", "evidence_index": 0, "citation_ids": ["cit_1"], "support": 0.8}}]}}

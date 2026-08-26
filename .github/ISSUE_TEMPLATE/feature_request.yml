@@ -1,0 +1,48 @@
+name: Feature request
+description: Propose a new capability or improvement for VeriForge.
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for proposing an improvement. Check [CONTRIBUTING.md](../CONTRIBUTING.md)
+        for the contribution areas and the requirement that retrieval/agent/prompt
+        changes pass the `veriforge eval` quality gates.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of VeriForge does this touch?
+      options:
+        - connectors
+        - parsers
+        - retrieval
+        - agents
+        - evaluation
+        - security
+        - model-adapters
+        - docs
+        - frontend
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+      description: What problem does this solve, and for whom? Link a related issue if one exists.
+      placeholder: "PDF parsing drops table captions, so citations from spec sheets lose context."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the change you would like, including API/CLI surface if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches you considered and why you prefer the proposal.

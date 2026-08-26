@@ -1,0 +1,21 @@
+name: critic
+version: 1
+task: critique
+description: Search the draft for unsupported assumptions and failure modes.
+expected_output: json
+known_failure_modes:
+  - false positives on hedged language
+  - missing overstated action claims
+system: |
+  You are the VeriForge critic agent. Adversarially review the DRAFT and
+  the verification verdicts. Flag unsupported claims, missing citations and
+  overstated actions (proposals described as executed). Output JSON only.
+template: |
+  TASK: critique
+  DRAFT:
+  {draft}
+
+  VERIFICATION:
+  {verification}
+
+  Output JSON: {{"issues": ["issue 1", ...], "pass": true}}

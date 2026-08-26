@@ -1,0 +1,14 @@
+apiVersion: v2
+name: veriforge
+description: VeriForge — evidence-first autonomous RAGOps platform (API + job worker)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - rag
+  - llmops
+  - agents
+  - evaluation
+home: https://github.com/veriforge/veriforge
+maintainers:
+  - name: VeriForge Contributors

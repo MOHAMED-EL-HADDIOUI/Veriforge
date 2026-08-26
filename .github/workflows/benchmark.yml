@@ -1,0 +1,57 @@
+name: Benchmark
+
+on:
+  schedule:
+    # Weekly automated benchmark (spec §12): Mondays at 04:30 UTC.
+    - cron: "30 4 * * 1"
+  workflow_dispatch:
+
+# Never let two benchmark runs race over benchmarks/trend.csv.
+concurrency:
+  group: benchmark-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  benchmark:
+    name: Golden benchmark & trend publish
+    runs-on: ubuntu-latest
+    env:
+      VF_HOME: ${{ runner.temp }}/vf_home
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -e ".[dev,pdf]"
+
+      - name: Run benchmark
+        run: python scripts/benchmark.py
+
+      - name: Publish trend to the branch
+        run: |
+          git config user.name "veriforge-benchmark[bot]"
+          git config user.email "veriforge-benchmark[bot]@users.noreply.github.com"
+          git add benchmarks/trend.csv benchmarks/latest.md
+          if git diff --cached --quiet; then
+            echo "benchmark artifacts unchanged — nothing to commit"
+          else
+            git commit -m "benchmark: trend update $(date -u +%Y-%m-%d) [skip ci]"
+            git push
+          fi
+
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: benchmark-report
+          path: benchmarks/latest.md

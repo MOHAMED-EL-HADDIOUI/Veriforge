@@ -1,0 +1,60 @@
+{{- if .Values.worker.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "veriforge.fullname" . }}-worker
+  labels:
+    {{- include "veriforge.labels" . | nindent 4 }}
+    app.kubernetes.io/component: worker
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels:
+      {{- include "veriforge.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: worker
+  template:
+    metadata:
+      labels:
+        {{- include "veriforge.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: worker
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.serviceAccount.create }}
+      serviceAccountName: {{ .Values.serviceAccount.name | default (include "veriforge.fullname" .) }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: worker
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # Drain the job store the API writes to (source syncs, evaluations).
+          # The API also runs its own in-process job threads; the worker adds
+          # durability/restart-safety for long-running syncs.
+          command: ["veriforge", "worker"]
+          env:
+            {{- include "veriforge.env" . | nindent 12 }}
+          volumeMounts:
+            {{- include "veriforge.volumeMounts" . | nindent 12 }}
+          # The worker serves no HTTP, so probes exercise the real failure
+          # surface instead: package imports + job-store access (a wedged
+          # fs-lock shows up here as a timeout).
+          livenessProbe:
+            exec:
+              command: ["python", "-c", "from pathlib import Path; from veriforge.core.store import JsonlStore; JsonlStore(Path('/data/jobs.jsonl')).count()"]
+            periodSeconds: 60
+            timeoutSeconds: 30
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: ["python", "-c", "from pathlib import Path; Path('/data').is_dir()"]
+            periodSeconds: 30
+            timeoutSeconds: 10
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}
+      volumes:
+        {{- include "veriforge.volumes" . | nindent 8 }}
+{{- end }}

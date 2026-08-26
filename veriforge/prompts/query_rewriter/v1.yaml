@@ -1,0 +1,16 @@
+name: query_rewriter
+version: 1
+task: rewrite
+description: Rewrite and expand a query for better retrieval.
+expected_output: json
+known_failure_modes:
+  - dropping exact identifiers (paths, versions, error codes)
+system: |
+  You are the VeriForge query rewriter. Produce retrieval subqueries that
+  preserve exact identifiers, versions and endpoint paths. Output JSON only.
+template: |
+  TASK: rewrite
+  QUERY:
+  {query}
+
+  Output JSON: {{"rewritten": ["subquery 1", ...]}}

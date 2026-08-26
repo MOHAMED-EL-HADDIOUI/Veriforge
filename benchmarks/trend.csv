@@ -1,0 +1,5 @@
+run_id,created_at,git_commit,version,recall_at_5,mrr,ndcg_at_5,faithfulness,citation_precision,abstention_precision,abstention_recall,contradiction_f1,status_accuracy,empty_retrieval_rate,forbidden_violations,avg_latency_ms,cases,gates_failed,passed
+bench_20260818T141429952793Z_nogit,2026-08-18T14:14:30.290564+00:00,nogit,v1,0.8889,0.8704,0.8188,1.0,1.0,1.0,1.0,1.0,1.0,0.0,0,10.1429,14,0,true
+bench_20260818T141431064845Z_nogit,2026-08-18T14:14:31.405334+00:00,nogit,v1,0.8889,0.8704,0.8188,1.0,1.0,1.0,1.0,1.0,1.0,0.0,0,12.1429,14,0,true
+bench_20260818T162141535643Z_nogit,2026-08-18T16:21:41.909456+00:00,nogit,v1,0.8889,0.8704,0.8188,1.0,1.0,1.0,1.0,1.0,1.0,0.0,0,10.0714,14,0,true
+bench_20260822T014947317792Z_nogit,2026-08-22T01:49:48.703285+00:00,nogit,v1,0.8889,0.8704,0.8188,1.0,1.0,1.0,1.0,1.0,1.0,0.0,0,12.8235,17,0,true

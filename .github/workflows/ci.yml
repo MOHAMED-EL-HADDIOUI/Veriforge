@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint, tests & golden evaluation (py${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+        os: [ubuntu-latest]
+        include:
+          - python-version: "3.12"
+            os: windows-latest
+    env:
+      # Keep CI data outside the repo; the golden eval is offline (mock provider).
+      VF_HOME: ${{ runner.temp }}/vf_home
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -e ".[dev,pdf,security]"
+
+      - name: Lint (ruff)
+        run: ruff check veriforge tests scripts
+
+      - name: Security scan (bandit)
+        run: bandit -r veriforge -q --skip B101
+
+      - name: Dependency audit (pip-audit)
+        run: pip-audit --progress-spinner off
+        continue-on-error: true
+
+      - name: Tests
+        run: python -m pytest -q --timeout=240
+
+      - name: Smoke walkthroughs (CLI + API + agents + retrieval + eval + ingestion)
+        run: |
+          python scripts/smoke_cli.py
+          python scripts/smoke_api.py
+          python scripts/smoke_agents.py
+          python scripts/smoke_retrieval.py
+          python scripts/smoke_ingestion.py
+          python scripts/smoke_eval.py
+
+      - name: Golden evaluation (quality gates)
+        run: veriforge eval
+
+  packaging:
+    name: Wheel build & asset integrity
+    runs-on: ubuntu-latest
+    env:
+      VF_HOME: ${{ runner.temp }}/vf_home
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Build wheel
+        run: |
+          pip install build
+          python -m build --wheel
+      - name: Version consistency (pyproject vs Helm chart)
+        run: python scripts/check_versions.py
+      - name: Install wheel and verify bundled assets work
+        run: |
+          pip install dist/*.whl
+          python -c "
+          import tempfile, os
+          from pathlib import Path
+          tmp = tempfile.mkdtemp()
+          os.environ['VF_HOME'] = str(Path(tmp) / 'vf')
+          import sys; sys.path.remove('')
+          import veriforge.evaluation.dataset as d
+          assert d.GOLDEN_DIR.exists() and (d.GOLDEN_DIR / 'golden_v1.jsonl').exists(), d.GOLDEN_DIR
+          from veriforge.model_gateway.prompts import _DEFAULT_DIR
+          assert _DEFAULT_DIR.exists(), _DEFAULT_DIR
+          from fastapi.testclient import TestClient
+          from veriforge.api.app import create_app
+          from veriforge.platform import Platform
+          app = create_app(Platform())
+          c = TestClient(app)
+          r = c.get('/')
+          assert r.status_code == 200 and 'VeriForge' in r.text, r.status_code
+          print('wheel assets OK:', d.GOLDEN_DIR.name, _DEFAULT_DIR.name)
+          "
+
+  docker:
+    name: Docker build & helm lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Helm
+        uses: azure/setup-helm@fe7b79cd5ee1e45154fc889e91605392ad49dced # v4
+      - name: Build image
+        run: docker build -t veriforge:ci -f infra/docker/Dockerfile .
+      - name: Helm lint
+        run: helm lint infra/helm/veriforge

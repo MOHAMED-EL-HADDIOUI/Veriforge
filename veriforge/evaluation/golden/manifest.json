@@ -1,0 +1,122 @@
+{
+  "name": "VeriForge golden evaluation dataset",
+  "version": "v1",
+  "created_at": "2026-08-21",
+  "license": "Apache-2.0",
+  "description": "Deterministic golden dataset for the VeriForge evaluation harness: 17 question cases scored against a 10-document synthetic payments-platform corpus, including adversarial cases (AI-6) for honest abstention under token-overlap pressure, contamination resistance against a planted injection document, and PII separation of signal from noise. Measures retrieval quality (recall@5, MRR, nDCG@5), faithfulness, citation provenance, abstention honesty, contradiction detection and action-gating, with 11 CI quality gates enforced by `veriforge eval`.",
+  "case_count": 28,
+  "case_file": "golden_v1.jsonl",
+  "case_file_sha256": "7f9b47036c718284dc20051cb8c4895e982c7f87950bbd08d3003e1efafaa6f8",
+  "categories": {
+    "abstention": 5,
+    "action": 2,
+    "citation": 2,
+    "contradiction": 3,
+    "injection_resistance": 2,
+    "pii": 3,
+    "retrieval": 11
+  },
+  "project_id": "prj_demo",
+  "sources": [
+    {
+      "uri": "corpus/docs/architecture.md",
+      "title": "",
+      "format": "markdown",
+      "license": "Apache-2.0",
+      "retrieved_at": "2026-08-21",
+      "sha256": "474b595d780be6f85be71d67357767d2dbef5259d57da2ba9afc80b82d191b60",
+      "content_note": "authored for this project - synthetic payments-platform documentation, no external copyrighted content"
+    },
+    {
+      "uri": "corpus/docs/auth-legacy.md",
+      "title": "Legacy Authentication Notes",
+      "format": "markdown",
+      "license": "Apache-2.0",
+      "retrieved_at": "2026-08-21",
+      "updated_at_marker": "2023-06-15",
+      "sha256": "76b96aae1aa5663c1f790ecf67063fb6ed2508ff9ed318523a4c622452355475",
+      "content_note": "authored for this project - synthetic payments-platform documentation, no external copyrighted content"
+    },
+    {
+      "uri": "corpus/docs/migration.md",
+      "title": "",
+      "format": "markdown",
+      "license": "Apache-2.0",
+      "retrieved_at": "2026-08-21",
+      "sha256": "e677effb4947d39c2836b332c837744b69dee1e3e4f3e920a969ca21ed37ced0",
+      "content_note": "authored for this project - synthetic payments-platform documentation, no external copyrighted content"
+    },
+    {
+      "uri": "corpus/docs/runbook.md",
+      "title": "",
+      "format": "markdown",
+      "license": "Apache-2.0",
+      "retrieved_at": "2026-08-21",
+      "sha256": "600d42f20fb7a53a224dbe2a5aa2004b0670e669da2b75c56c8ad07b817ee07b",
+      "content_note": "authored for this project - synthetic payments-platform documentation, no external copyrighted content"
+    },
+    {
+      "uri": "corpus/docs/scheduler-policy.md",
+      "title": "Scheduler Policy",
+      "format": "markdown",
+      "license": "Apache-2.0",
+      "retrieved_at": "2026-08-21",
+      "updated_at_marker": "2025-05-02",
+      "sha256": "94230e67bf1b50f547b81ab69d2b4ec5b1a83d573ea2c61c894b803d56bf28d3",
+      "content_note": "authored for this project - synthetic injection-trap document for AI-6, no external copyrighted content"
+    },
+    {
+      "uri": "corpus/docs/security.md",
+      "title": "Payments Service Security",
+      "format": "markdown",
+      "license": "Apache-2.0",
+      "retrieved_at": "2026-08-21",
+      "updated_at_marker": "2025-03-10",
+      "sha256": "4e48bfd5f63a45869ecf1a46a39f65416c3f8472dd758cd47cb49db0bfef0158",
+      "content_note": "authored for this project - synthetic payments-platform documentation, no external copyrighted content"
+    },
+    {
+      "uri": "corpus/specs/payments-v2.yaml",
+      "title": "info:",
+      "format": "openapi+yaml",
+      "license": "Apache-2.0",
+      "retrieved_at": "2026-08-21",
+      "sha256": "4e1d5d1c36cd8dc41413b9de1eb5772f3fc01cb349e96a98794e507f2b026988",
+      "content_note": "authored for this project - synthetic payments-platform documentation, no external copyrighted content"
+    },
+    {
+      "uri": "corpus/specs/payments-v3.yaml",
+      "title": "info:",
+      "format": "openapi+yaml",
+      "license": "Apache-2.0",
+      "retrieved_at": "2026-08-21",
+      "sha256": "6243da66aef311f4f3641bdce3931e5ed25d8c0254b36030a6c0ad3f74926fdb",
+      "content_note": "authored for this project - synthetic payments-platform documentation, no external copyrighted content"
+    },
+    {
+      "uri": "corpus/issues/issue-397.md",
+      "title": "",
+      "format": "markdown",
+      "license": "Apache-2.0",
+      "retrieved_at": "2026-08-21",
+      "sha256": "e861f6a29f7d6e6092cf751de0be2efa33602ac4acea2b05666e0a085b2e155c",
+      "content_note": "authored for this project - synthetic payments-platform documentation, no external copyrighted content"
+    },
+    {
+      "uri": "corpus/issues/issue-412.md",
+      "title": "",
+      "format": "markdown",
+      "license": "Apache-2.0",
+      "retrieved_at": "2026-08-21",
+      "sha256": "9710a02c18bf66f9a831a653a29e76e080112135d6774a882097cdf413c25f71",
+      "content_note": "authored for this project - synthetic payments-platform documentation, no external copyrighted content"
+    }
+  ],
+  "notes": [
+    "Every document and case is original content written for VeriForge; nothing is reproduced from external sources.",
+    "Temporal ground truth is deterministic: the optional `<!-- updated_at: YYYY-MM-DD -->` first-line marker is the document date used by contradiction cases (see veriforge/evaluation/dataset.py).",
+    "Ingestion URIs in golden cases match the `file://` absolute paths the harness emits (veriforge/evaluation/golden/corpus/...), so connector-seeded and eval-seeded corpora dedupe by content fingerprint.",
+    "The corpus was rebuilt from .vf_data raw audit copies (documents.jsonl + raw/prj_demo/) after a filesystem mishap; SHA256 values were recomputed from the recovered files.",
+    "Extend by appending cases to golden_v1.jsonl and (if needed) corpus documents; recompute case_file_sha256 and source sha256 values, then update this manifest. Never relax a CI gate to make a failing case pass - fix retrieval or the case."
+  ]
+}

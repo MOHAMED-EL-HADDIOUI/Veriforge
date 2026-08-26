@@ -1,0 +1,20 @@
+openapi: 3.0.0
+info:
+  title: Payments API
+  version: 3.2.0
+  description: Internal payments service API (version 3)
+paths:
+  /v2/payments:
+    post:
+      summary: Create a payment
+      operationId: createPayment
+      parameters:
+        - name: Idempotency-Key
+          in: header
+    get:
+      summary: List payments
+      operationId: listPayments
+  /v2/payments/{id}/refund:
+    post:
+      summary: Refund a payment
+      operationId: refundPayment

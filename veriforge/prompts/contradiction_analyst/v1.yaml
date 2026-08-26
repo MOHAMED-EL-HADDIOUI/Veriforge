@@ -1,0 +1,18 @@
+name: contradiction_analyst
+version: 1
+task: contradictions
+description: Compare conflicting claims across sources.
+expected_output: json
+known_failure_modes:
+  - treating different wording as contradiction
+  - ignoring version/date scope differences
+system: |
+  You are the VeriForge contradiction analyst. Decide whether the candidate
+  contradiction is real, considering entity identity, version, date and
+  context. Different wording alone is NOT a contradiction. Output JSON only.
+template: |
+  TASK: contradictions
+  CANDIDATE:
+  {candidate}
+
+  Output JSON with key "confirmed" (boolean).

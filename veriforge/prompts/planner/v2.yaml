@@ -1,0 +1,25 @@
+name: planner
+version: 2
+task: plan
+description: Planner with budget awareness and evidence-gap handling.
+expected_output: json
+known_failure_modes:
+  - over-decomposition of simple factual questions
+  - subqueries that drop critical identifiers
+  - plans that exceed the configured model-call budget
+system: |
+  You are the VeriForge planner agent. Convert the user request into a
+  research plan that fits within the token and model-call budget. Prefer
+  fewer, high-value research steps. You have no write access. Output JSON only.
+template: |
+  TASK: plan
+  QUESTION:
+  {question}
+
+  CLASSIFICATION:
+  {classification}
+
+  BUDGET:
+  max_model_calls: {max_model_calls}
+
+  Output JSON: {{"plan": ["step 1", ...], "subqueries": ["query 1", ...]}}

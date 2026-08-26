@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e1116'/%3E%3Cpath d='M9 8h14v4H13v3h9v4h-9v5H9z' fill='%234da3ff'/%3E%3C/svg%3E">
+<title>VeriForge — Evidence Dashboard</title>
+<style>
+  :root {
+    --bg: #0e1116; --panel: #161b22; --panel2: #1c2330; --border: #2b3442;
+    --text: #e6ebf2; --muted: #8b98ab; --accent: #4da3ff; --accent-soft: #173451;
+    --ok: #3fb950; --warn: #d29922; --bad: #ff7b72; --neutral: #8b98ab; --approval: #c297ff;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+
+  /* ---- header / nav ---------------------------------------------------- */
+  header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+           padding: 18px 28px 14px; border-bottom: 1px solid var(--border); }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: .4px; }
+  header h1 b { color: var(--accent); }
+  header .stats { color: var(--muted); font-size: 13px; margin-left: auto; }
+  nav[role=tablist] { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 28px;
+                      border-bottom: 1px solid var(--border); }
+  nav[role=tablist] button {
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+    padding: 10px 16px; min-height: 44px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+  nav[role=tablist] button:hover { color: var(--text); background: var(--panel); }
+  nav[role=tablist] button[aria-selected=true] {
+    color: var(--text); background: var(--accent-soft); border-color: var(--accent); }
+
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 28px 60px; }
+  section[role=tabpanel] { display: none; }
+  section[role=tabpanel].active { display: block; }
+  h2 { font-size: 16px; margin: 0 0 14px; color: var(--muted); text-transform: uppercase;
+       letter-spacing: 1px; }
+  h3 { font-size: 14px; margin: 18px 0 8px; color: var(--text); }
+
+  /* ---- components ------------------------------------------------------- */
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+          padding: 18px 20px; margin-bottom: 16px; }
+  label { display: block; color: var(--muted); font-size: 13px; margin: 10px 0 4px; }
+  input[type=text], input[type=search], textarea, select {
+    width: 100%; min-height: 44px; background: var(--panel2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; font: inherit; }
+  textarea { min-height: 64px; resize: vertical; }
+  .row { display: flex; gap: 12px; }
+  .row > * { flex: 1; min-width: 0; }
+  .actions { margin-top: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button.primary, button.secondary, button.linky {
+    min-height: 44px; border-radius: 8px; font-size: 14px; cursor: pointer;
+    padding: 10px 20px; border: 1px solid var(--border); }
+  button.primary { background: var(--accent); color: #04121f; border: 0; font-weight: 600; }
+  button.secondary { background: var(--panel2); color: var(--text); }
+  button.linky { background: transparent; color: var(--accent); border-color: transparent;
+                 padding: 6px 10px; min-height: 32px; text-align: left; }
+  button.primary:disabled, button.secondary:disabled { opacity: .5; cursor: wait; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+  .hint { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px;
+           font-weight: 700; letter-spacing: .4px; }
+  .st-SUPPORTED            { background: rgba(63,185,80,.15);  color: var(--ok); }
+  .st-PARTIALLY_SUPPORTED  { background: rgba(210,153,34,.15); color: var(--warn); }
+  .st-CONTRADICTED         { background: rgba(248,81,73,.15);  color: var(--bad); }
+  .st-INSUFFICIENT_EVIDENCE{ background: rgba(139,152,171,.15);color: var(--neutral); }
+  .st-REQUIRES_APPROVAL    { background: rgba(163,113,247,.15);color: var(--approval); }
+  .st-running   { background: rgba(77,163,255,.15); color: var(--accent); }
+  .st-completed { background: rgba(63,185,80,.15);  color: var(--ok); }
+  .st-SUCCEEDED { background: rgba(63,185,80,.15);  color: var(--ok); }
+  .st-failed    { background: rgba(248,81,73,.15);  color: var(--bad); }
+
+  .err { color: var(--bad); font-size: 13.5px; margin-top: 8px; }
+  .ans { background: var(--panel2); border-left: 3px solid var(--accent); padding: 12px 16px;
+         border-radius: 0 8px 8px 0; margin: 12px 0; white-space: pre-wrap; }
+  .cite { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+          padding: 12px 14px; margin-bottom: 10px; }
+  .cite .src { font-family: var(--mono); color: var(--accent); font-size: 13px; }
+  .cite .sim { color: var(--muted); font-size: 12px; float: right; }
+  .cite p { margin: 8px 0 0; padding: 0; white-space: pre-wrap; font-size: 13.5px;
+            line-height: 1.5; }
+  .title-hint { color: var(--warn); font-weight: 600; }
+  /* tables: horizontal scroll never breaks the page (UX-11) */
+  .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 480px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border);
+           vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 11.5px;
+       letter-spacing: .6px; white-space: nowrap; }
+  .mono { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+  pre { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+        padding: 14px; overflow-x: auto; font-size: 12.5px; line-height: 1.55; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 13px;
+                    padding: 8px 0; user-select: none; }
+  details summary:hover { color: var(--text); }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  /* tiles (UX-14: metrics get aggregates first) */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+           gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+          padding: 12px 14px; }
+  .tile .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tile .k { color: var(--muted); font-size: 12px; text-transform: uppercase;
+             letter-spacing: .5px; margin-top: 2px; }
+
+  /* legend (UX-13): the five verdict states explained in product */
+  .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 10px; }
+  .legend .item { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px;
+                  background: var(--panel2); border: 1px solid var(--border);
+                  border-radius: 10px; padding: 10px 14px; }
+  .legend .item b { white-space: nowrap; }
+  .legend .item span { color: var(--muted); }
+
+  .empty { border: 1px dashed var(--border); border-radius: 12px; padding: 28px 24px;
+           text-align: center; color: var(--muted); }
+  .empty p { margin: 6px 0 14px; }
+  tr[tabindex="0"] { cursor: pointer; }
+  tr[tabindex="0"]:hover td, tr[tabindex="0"]:focus-visible td { background: var(--panel2); }
+  .busybar { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; }
+  .busybar .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent);
+                  animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .busybar .dot { animation: none; } }
+
+  /* ---- responsive (UX-11) ---------------------------------------------- */
+  @media (max-width: 900px) {
+    .row { flex-direction: column; }
+    main { padding: 20px 16px 48px; }
+    header, nav[role=tablist] { padding-left: 16px; padding-right: 16px; }
+  }
+  @media (max-width: 600px) {
+    header h1 { font-size: 17px; }
+    header .stats { width: 100%; margin-left: 0; }
+    nav[role=tablist] button { flex: 1 1 auto; justify-content: center; text-align: center; }
+    .card { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><b>VeriForge</b> Evidence Dashboard</h1>
+  <span class="stats" id="header-stats">connecting…</span>
+</header>
+
+<nav role="tablist" aria-label="Dashboard sections" id="tabs">
+  <button role="tab" aria-selected="true" aria-controls="panel-investigate" id="tab-investigate">Investigate</button>
+  <button role="tab" aria-selected="false" aria-controls="panel-projects" id="tab-projects" tabindex="-1">Projects &amp; Sources</button>
+  <button role="tab" aria-selected="false" aria-controls="panel-search" id="tab-search" tabindex="-1">Search</button>
+  <button role="tab" aria-selected="false" aria-controls="panel-jobs" id="tab-jobs" tabindex="-1">Jobs</button>
+  <button role="tab" aria-selected="false" aria-controls="panel-evals" id="tab-evals" tabindex="-1">Evaluations</button>
+  <button role="tab" aria-selected="false" aria-controls="panel-metrics" id="tab-metrics" tabindex="-1">Metrics</button>
+  <button role="tab" aria-selected="false" aria-controls="panel-traces" id="tab-traces" tabindex="-1">Traces</button>
+</nav>
+
+<main>
+  <!-- ============================================================ INVESTIGATE -->
+  <section id="panel-investigate" role="tabpanel" aria-labelledby="tab-investigate">
+    <div class="card">
+      <label for="inv-question">Question</label>
+      <textarea id="inv-question" placeholder="Ask about the corpus — e.g. How do I troubleshoot stalled refunds in the payments service?">How do I troubleshoot stalled refunds in the payments service?</textarea>
+      <div class="row">
+        <div>
+          <label for="inv-project">Project</label>
+          <select id="inv-project"><option value="prj_demo">prj_demo</option></select>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="btn-investigate">Investigate</button>
+        <button class="secondary" id="btn-inv-cancel" hidden>Cancel</button>
+      </div>
+      <div class="hint">Full agent graph (intake → plan → retrieve → verify → critique → report). Action-style requests stop at a human approval gate and never execute on their own. VeriForge abstains rather than guess; answers cite chunks explicitly.</div>
+    </div>
+
+    <div id="inv-region" aria-live="polite"></div>
+
+    <details class="card">
+      <summary>Verdict legend — what the five statuses mean</summary>
+      <div class="legend">
+        <div class="item"><b><span class="badge st-SUPPORTED">SUPPORTED</span></b><span>Every claim in the answer traces to cited chunks and the verifier confirmed them.</span></div>
+        <div class="item"><b><span class="badge st-PARTIALLY_SUPPORTED">PARTIALLY_SUPPORTED</span></b><span>Answer is grounded, but at least one claim lacks fully supporting evidence.</span></div>
+        <div class="item"><b><span class="badge st-CONTRADICTED">CONTRADICTED</span></b><span>Sources disagree with the answer (or each other). The contradiction is named, and VeriForge abstains from asserting.</span></div>
+        <div class="item"><b><span class="badge st-INSUFFICIENT_EVIDENCE">INSUFFICIENT_EVIDENCE</span></b><span>Retrieval scored below the support threshold — VeriForge abstains instead of fabricating. This is a working safeguard, not a failure.</span></div>
+        <div class="item"><b><span class="badge st-REQUIRES_APPROVAL">REQUIRES_APPROVAL</span></b><span>The question implies a mutating action (deploy, refund, PR). Nothing was executed; submit an approval token to authorize the step.</span></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============================================================ PROJECTS -->
+  <section id="panel-projects" role="tabpanel" aria-labelledby="tab-projects" hidden>
+    <div class="card">
+      <h2>Projects</h2>
+      <div id="proj-region" aria-live="polite"></div>
+      <h3>New project</h3>
+      <div class="row">
+        <div><label for="np-name">Name</label><input type="text" id="np-name" placeholder="Payments Platform"></div>
+        <div><label for="np-desc">Description</label><input type="text" id="np-desc" placeholder="Production docs + specs"></div>
+      </div>
+      <div class="actions"><button class="primary" id="btn-create-project">Create project</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Seed or ingest</h2>
+      <div id="ingest-region" aria-live="polite"></div>
+      <div class="row">
+        <div>
+          <p class="hint">Start from the bundled golden corpus (idempotent) — or register a file source into any project and sync it.</p>
+          <button class="secondary" id="btn-seed">Seed demo corpus (prj_demo)</button>
+        </div>
+      </div>
+      <h3>Register a file source</h3>
+      <div class="row">
+        <div><label for="src-project">Project ID</label><input type="text" id="src-project" placeholder="prj_demo"></div>
+        <div><label for="src-name">Source name</label><input type="text" id="src-name" placeholder="ops-docs"></div>
+      </div>
+      <label for="src-path">Path (file or directory on the server)</label>
+      <input type="text" id="src-path" placeholder="./docs">
+      <div class="actions">
+        <button class="primary" id="btn-register-source">Register &amp; sync</button>
+        <button class="secondary" id="btn-seed-cancel" hidden>Cancel</button>
+      </div>
+      <div class="hint">Registering creates the source row; syncing starts a background ingestion job tracked in the Jobs tab. Re-syncing unchanged documents is a no-op (content-hash idempotency).</div>
+    </div>
+
+    <div class="card">
+      <h2>Feedback</h2>
+      <p class="hint">Rate an investigation (use the Jobs tab to find an investigation ID). Feedback feeds the quality metrics.</p>
+      <div class="row">
+        <div><label for="fb-inv">Investigation ID</label><input type="text" id="fb-inv" placeholder="inv_…"></div>
+        <div><label for="fb-category">Category</label><select id="fb-category">
+          <option value="correct">correct</option>
+          <option value="partially_correct">partially correct</option>
+          <option value="incorrect_answer">incorrect answer</option>
+          <option value="incorrect_citation">incorrect citation</option>
+          <option value="outdated_source">outdated source</option>
+          <option value="missing_source">missing source</option>
+          <option value="unsafe_action">unsafe action</option>
+          <option value="unclear_response">unclear response</option>
+        </select></div>
+        <div><label for="fb-rating">Rating</label><select id="fb-rating"><option value="1">1 — wrong</option><option value="2">2</option><option value="3">3 — okay</option><option value="4">4</option><option value="5">5 — excellent</option></select></div>
+      </div>
+      <label for="fb-comment">Comment (optional)</label>
+      <input type="text" id="fb-comment" placeholder="What was good or wrong?">
+      <div class="actions"><button class="primary" id="btn-feedback">Submit feedback</button></div>
+      <div id="fb-region" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <h2>Feedback review queue <button class="linky" id="btn-refresh-review">Refresh</button></h2>
+      <p class="hint">Low ratings and safety-relevant categories (incorrect answer/citation, missing source, unsafe action, outdated source) collect here for review — the intake that feeds new golden eval cases.</p>
+      <div id="review-region" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ SEARCH -->
+  <section id="panel-search" role="tabpanel" aria-labelledby="tab-search" hidden>
+    <div class="card">
+      <label for="srch-query">Query</label>
+      <input type="search" id="srch-query" value="refund troubleshooting payments">
+      <div class="row">
+        <div><label for="srch-project">Project</label><select id="srch-project"><option value="prj_demo">prj_demo</option></select></div>
+        <div><label for="srch-k">Top k</label><input type="text" id="srch-k" value="5"></div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="btn-search">Search</button>
+        <button class="secondary" id="btn-search-cancel" hidden>Cancel</button>
+        <span id="srch-errors" class="err" aria-live="assertive"></span>
+      </div>
+    </div>
+    <div id="srch-region" aria-live="polite"></div>
+  </section>
+
+  <!-- ============================================================ JOBS -->
+  <section id="panel-jobs" role="tabpanel" aria-labelledby="tab-jobs" hidden>
+    <div class="card">
+      <h2>Investigation history</h2>
+      <div id="invlist-region" aria-live="polite"></div>
+      <div class="actions"><button class="secondary" id="btn-refresh-inv">Refresh</button></div>
+      <div class="hint">Select a row to load the full investigation below.</div>
+    </div>
+    <div id="invdetail-region" aria-live="polite"></div>
+    <div class="card">
+      <h2>Background jobs <button class="linky" id="btn-refresh-jobs">Refresh</button></h2>
+      <div id="jobs-region" aria-live="polite"></div>
+      <div class="hint">Source syncs, evaluation runs and demo seeding run here. This tab auto-refreshes while any job is running.</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ EVALUATIONS -->
+  <section id="panel-evals" role="tabpanel" aria-labelledby="tab-evals" hidden>
+    <div class="card">
+      <h2>Golden evaluation</h2>
+      <p class="hint">Runs the bundled golden dataset (17 cases, 11 CI quality gates) end-to-end against the live platform. Gates may only be tightened, never relaxed.</p>
+      <div class="actions">
+        <button class="primary" id="btn-run-eval">Run evaluation</button>
+        <button class="secondary" id="btn-eval-cancel" hidden>Cancel</button>
+        <span id="eval-errors" class="err" aria-live="assertive"></span>
+      </div>
+    </div>
+    <div id="eval-region" aria-live="polite"></div>
+    <div class="card">
+      <h2>Load a previous run</h2>
+      <div class="row">
+        <div><label for="eval-id">Evaluation run ID</label><input type="text" id="eval-id" placeholder="eval_…"></div>
+      </div>
+      <div class="actions"><button class="primary" id="btn-load-eval">Load run</button></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ METRICS -->
+  <section id="panel-metrics" role="tabpanel" aria-labelledby="tab-metrics" hidden>
+    <div class="card">
+      <h2>Quality at a glance</h2>
+      <div class="tiles" id="tile-region"></div>
+      <div id="statusbar-region"></div>
+      <details>
+        <summary>Full metrics tree</summary>
+        <div class="tbl-wrap" id="metrics-region"></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============================================================ TRACES -->
+  <section id="panel-traces" role="tabpanel" aria-labelledby="tab-traces" hidden>
+    <div class="card">
+      <label for="trace-id">Trace ID <span class="hint" style="display:inline">(or pick a recent trace below)</span></label>
+      <input type="text" id="trace-id" placeholder="trace_…">
+      <div class="actions"><button class="primary" id="btn-load-trace">Load trace</button></div>
+      <div id="trace-errors" class="err" aria-live="assertive"></div>
+    </div>
+    <div class="card">
+      <h2>Recent traces <button class="linky" id="btn-refresh-traces">Refresh</button></h2>
+      <div id="traces-region" aria-live="polite"></div>
+    </div>
+    <div id="trace-detail-region" aria-live="polite"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+"use strict";
+
+/* ---------------------------------------------------------------- helpers */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const trunc = (s, n) => (s == null ? "" : (s.length > n ? s.slice(0, n - 1) + "…" : s));
+
+/* Human-facing error translation (UX-12): never a raw JSON dump. */
+async function apiError(res) {
+  let msg;
+  try {
+    const j = await res.json();
+    msg = j?.error || j?.detail || JSON.stringify(j);
+  } catch { msg = `HTTP ${res.status}`; }
+  const names = {400:"Bad request", 401:"Not authenticated", 404:"Not found",
+                 409:"Conflict", 422:"Invalid input", 429:"Rate limited",
+                 500:"Server error", 503:"Service unavailable"};
+  const prefix = names[res.status] ? `${names[res.status]} (${res.status})` : `Error ${res.status}`;
+  return new Error(`${prefix}: ${typeof msg === "string" ? msg : JSON.stringify(msg)}`);
+}
+async function api(path, opts) {
+  opts = opts || {};
+  let signal = opts.signal;
+  if (typeof AbortSignal !== "undefined" && AbortSignal.any) {
+    signal = AbortSignal.any([opts.signal, AbortSignal.timeout(120000)].filter(Boolean));
+  }
+  const res = await fetch(path, {headers: {"Content-Type":"application/json"}, ...opts, signal});
+  if (!res.ok) throw await apiError(res);
+  return res.status === 204 ? null : res.json();
+}
+
+const fmtTime = (iso) => {
+  try { return new Date(iso).toLocaleString(); }
+  catch { return esc(iso || ""); }
+};
+const statusBadge = (st) => `<span class="badge st-${esc(st)}">${esc(st)}</span>`;
+
+/* keyboard + pointer activation for interactive table rows (WCAG 2.1.1) */
+function activateRows(region, handler, attr) {
+  region.querySelectorAll(`tr[data-${attr}]`).forEach((tr) => {
+    if (!tr.hasAttribute("tabindex")) {
+      tr.setAttribute("tabindex", "0");
+      tr.setAttribute("role", "button");
+    }
+    tr.addEventListener("click", () => handler(tr));
+    tr.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handler(tr); }
+    });
+  });
+}
+function toggleAria(btn, pre) {
+  const open = !pre.hidden;
+  pre.hidden = !open;
+  btn.setAttribute("aria-expanded", String(open));
+}
+
+/* busy bar with elapsed time + cancel (UX-12) */
+function busyHTML(op, t0) {
+  return `<div class="busybar"><span class="dot" aria-hidden="true"></span>
+    <span>${op}… <span class="tabular" data-elapsed data-t0="${t0}">0s</span></span></div>`;
+}
+function startElapsedTicker(region) {
+  const iv = setInterval(() => {
+    region.querySelectorAll("[data-elapsed]").forEach((el) => {
+      el.textContent = `${Math.max(0, Math.round((Date.now() - Number(el.dataset.t0)) / 1000))}s`;
+    });
+    if (!region.isConnected) clearInterval(iv);
+  }, 1000);
+}
+
+function renderError(region, err, retryFn) {
+  const msg = err && err.name === "AbortError" ? "Request cancelled." : String(err?.message || err);
+  region.innerHTML = `<div class="err" role="alert">✕ ${esc(msg)}</div>
+    ${retryFn ? `<div class="actions"><button class="secondary" data-retry>Retry</button></div>` : ""}`;
+  if (retryFn) region.querySelector("[data-retry]").addEventListener("click", retryFn);
+}
+
+const STATUS_TEXT = {
+  SUPPORTED:"every claim verified against cited evidence",
+  PARTIALLY_SUPPORTED:"grounded, but some claims lack full support",
+  CONTRADICTED:"sources disagree — see the contradiction report",
+  INSUFFICIENT_EVIDENCE:"evidence too thin — VeriForge abstains instead of guessing",
+  REQUIRES_APPROVAL:"action halted at the approval gate — nothing executed",
+};
+
+function approvalHTML(result) {
+  const pa = result.pending_action || {};
+  return `<div class="card" style="border-color: var(--approval);">
+    <h2>Approval required</h2>
+    <p>${esc(pa.description || "This question implies a mutating action, which VeriForge never executes without explicit human approval.")}</p>
+    <ul style="color:var(--muted); font-size:13.5px;">
+      <li><b>nothing was executed</b></li>
+      <li>action type: <span class="mono">${esc(pa.tool || "unknown")}</span></li>
+      ${pa.parameters ? `<li>arguments: <span class="mono">${esc(JSON.stringify(pa.parameters))}</span></li>` : ""}
+    </ul>
+    <label for="approval-token-${esc(result.investigation_id)}">Approval token (issued below, or by your operator)</label>
+    <input type="text" id="approval-token-${esc(result.investigation_id)}" placeholder="approval token…">
+    <div class="actions">
+      <button class="primary" data-approve="${esc(result.investigation_id)}">Re-run with approval</button>
+      <button class="secondary" data-issue-token="${esc(pa.tool || "")}">Issue approval token</button>
+    </div>
+    <p class="hint">Issuing mints a signed, project-scoped, single-use token (POST /api/v1/approvals) that expires in 10 minutes — you are the human in this loop. Without a valid token the action always stops.</p>
+  </div>`;
+}
+
+function evidenceHTML(result) {
+  const claims = result.claims || [];
+  const contradictions = result.contradictions || [];
+  if (!claims.length && !contradictions.length) return "";
+  const claimRows = claims.map((c) => {
+    const v = (result.verdicts || []).find((x) => x.claim_id === c.id);
+    const sup = v ? v.supported : null;
+    return `<tr><td>${esc(c.text || c.claim || "")}</td>
+      <td>${sup == null ? '<span class="hint">—</span>' : statusBadge(sup ? "SUPPORTED" : "PARTIALLY_SUPPORTED")}
+        ${v && v.reasoning ? `<br><span class="hint">${esc(trunc(v.reasoning, 160))}</span>` : ""}</td></tr>`;
+  }).join("");
+  const contraRows = contradictions.map((c) => `
+    <tr><td>${esc(c.summary || c.description || JSON.stringify(c))}</td>
+      <td class="tabular">${c.severity != null ? Number(c.severity).toFixed(2) : "—"}</td></tr>`).join("");
+  return `${contradictions.length ? `<h3>Contradictions (${contradictions.length})</h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th scope="col">Conflict</th><th scope="col">Severity</th></tr></thead>
+      <tbody>${contraRows}</tbody></table></div>` : ""}
+  ${claims.length ? `<h3>Claims &amp; verdicts (${claims.length})</h3>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th scope="col">Claim</th><th scope="col">Verdict</th></tr></thead>
+      <tbody>${claimRows}</tbody></table></div>` : ""}`;
+}
+
+function investigateHTML(result) {
+  const st = result.status;
+  const cites = result.citations || [];
+  return `<div class="card">
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      ${statusBadge(st)}
+      <span class="hint">${esc(STATUS_TEXT[st] || "")}</span>
+      ${result.latency_ms ? `<span class="hint tabular">${Math.round(result.latency_ms)} ms</span>` : ""}
+    </div>
+    <div class="ans">${esc(result.answer || "(no answer)")}</div>
+    ${result.abstention_reason ? `<p class="hint">Abstention: ${esc(result.abstention_reason)}</p>` : ""}
+    ${evidenceHTML(result)}
+    ${cites.length ? `<h3>Citations (${cites.length})</h3>` + cites.map((c, i) => `
+      <div class="cite">
+        <span class="src">[${i + 1}] ${esc(c.source_uri || c.chunk_id)}</span>
+        <p>${esc(c.excerpt)}</p>
+        <p class="mono">${esc(c.chunk_id)}</p>
+      </div>`).join("") : `<p class="hint">No citations (nothing passed the evidence threshold — by design).</p>`}
+    <p class="hint">Trace: <span class="mono">${esc(result.trace_id || "n/a")}</span> · Investigation: <span class="mono">${esc(result.investigation_id || "n/a")}</span></p>
+    <div class="actions">
+      ${result.trace_id ? `<button class="linky" data-goto-trace="${esc(result.trace_id)}">Open trace →</button>` : ""}
+      <button class="linky" data-condition="investigate" aria-expanded="false">View as JSON</button>
+    </div>
+    <pre hidden>${esc(JSON.stringify(result, null, 2))}</pre>
+  </div>
+  ${st === "REQUIRES_APPROVAL" ? approvalHTML(result) : ""}`;
+}
+
+function wireResultRegion(region, question, project, result) {
+  const jsonBtn = region.querySelector("[data-condition=investigate]");
+  if (jsonBtn) jsonBtn.addEventListener("click", () => toggleAria(jsonBtn, jsonBtn.closest(".card").querySelector("pre")));
+  const approveBtn = region.querySelector("[data-approve]");
+  if (approveBtn) approveBtn.addEventListener("click", () => reRunWithApproval(question, project, approveBtn.dataset.approve));
+  const issueBtn = region.querySelector("[data-issue-token]");
+  if (issueBtn) issueBtn.addEventListener("click", async () => {
+    try {
+      const j = await api("/api/v1/approvals", {method:"POST",
+        body: JSON.stringify({tool: issueBtn.dataset.issueToken, project_id: project})});
+      const input = $(`approval-token-${esc(result.investigation_id)}`);
+      if (input) input.value = j.token;
+      region.querySelector("[data-issue-token]").replaceWith(Object.assign(document.createElement("span"),
+        {className: "hint", textContent: "✓ token issued — valid for 10 minutes, single use"}));
+    } catch (err) { renderError(region, err); }
+  });
+  const gotoTrace = region.querySelector("[data-goto-trace]");
+  if (gotoTrace) gotoTrace.addEventListener("click", () => {
+    $("trace-id").value = gotoTrace.dataset.gotoTrace;
+    switchTab($("tab-traces"));
+    loadTrace();
+  });
+  region.tabIndex = -1;
+  region.focus({preventScroll: false});
+}
+
+function runInvestigations() {
+  const region = $("inv-region"), btn = $("btn-investigate"), cancel = $("btn-inv-cancel");
+  const question = $("inv-question").value.trim(), project = $("inv-project").value;
+  region.innerHTML = "";
+  if (!question) { region.innerHTML = `<div class="err" role="alert">Please enter a question.</div>`; return; }
+  const controller = new AbortController();
+  const t0 = Date.now();
+  btn.disabled = true; cancel.hidden = false;
+  cancel.onclick = () => controller.abort();
+  region.innerHTML = busyHTML("Investigating", t0); startElapsedTicker(region);
+  (async () => {
+    const result = await api("/api/v1/investigations", {
+      method:"POST",
+      body: JSON.stringify({question, project_id: project, approval_token: null}),
+      signal: controller.signal,
+    });
+    region.innerHTML = investigateHTML(result);
+    wireResultRegion(region, question, project, result);
+  })().catch((err) => renderError(region, err, runInvestigations))
+    .finally(() => { btn.disabled = false; cancel.hidden = true; });
+}
+
+function reRunWithApproval(question, project, invId) {
+  const region = $("inv-region");
+  const token = $(`approval-token-${invId}`)?.value.trim() || "";
+  if (!token) { renderError(region, new Error("Enter an approval token first."), () => reRunWithApproval(question, project, invId)); return; }
+  const btn = $("btn-investigate");
+  const controller = new AbortController();
+  const t0 = Date.now();
+  btn.disabled = true;
+  region.innerHTML = busyHTML("Re-running with approval", t0); startElapsedTicker(region);
+  (async () => {
+    const result = await api("/api/v1/investigations", {
+      method:"POST",
+      body: JSON.stringify({question, project_id: project, approval_token: token}),
+      signal: controller.signal,
+    });
+    region.innerHTML = investigateHTML(result);
+    wireResultRegion(region, question, project, result);
+  })().catch((err) => renderError(region, err, () => reRunWithApproval(question, project, invId)))
+    .finally(() => { btn.disabled = false; });
+}
+
+/* ---------------------------------------------------------------- projects */
+async function loadProjects() {
+  const region = $("proj-region");
+  try {
+    const j = await api("/api/v1/projects");
+    const items = j.items || [];
+    for (const sel of [$("inv-project"), $("srch-project")]) {
+      const prev = sel.value;
+      sel.innerHTML = items.map((r) => `<option value="${esc(r.id)}">${esc(r.id)} — ${esc(r.name)}</option>`).join("")
+        || `<option value="prj_demo">prj_demo</option>`;
+      if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+    }
+    region.innerHTML = items.length === 0
+      ? `<div class="empty"><p>No projects yet.</p>
+           <button class="primary" id="btn-seed-empty">Seed the demo corpus</button>
+           <p class="hint">Creates prj_demo with the bundled golden corpus — then run an investigation.</p></div>`
+      : `<div class="tbl-wrap"><table>
+          <thead><tr><th>ID</th><th>Name</th><th>Created</th></tr></thead>
+          <tbody>${items.map((r) => `<tr><td class="mono">${esc(r.id)}</td><td>${esc(r.name)}</td>
+            <td>${fmtTime(r.created_at)}</td></tr>`).join("")}</tbody></table></div>`;
+    const seedEmpty = $("btn-seed-empty");
+    if (seedEmpty) seedEmpty.addEventListener("click", seedDemo);
+    // prefill the source form with a real project id
+    if (items.length && !$("src-project").value) $("src-project").value = items[0].id;
+  } catch (err) { renderError(region, err, loadProjects); }
+}
+
+async function createProject() {
+  const name = $("np-name").value.trim();
+  if (!name) { $("ingest-region").innerHTML = `<div class="err" role="alert">Project name is required.</div>`; return; }
+  try {
+    const row = await api("/api/v1/projects", {method:"POST", body: JSON.stringify({name, description: $("np-desc").value})});
+    $("ingest-region").innerHTML = `<div class="hint">✓ Created <span class="mono">${esc(row.id)}</span> — it now appears in the projects list and the project selectors.</div>`;
+    $("np-name").value = ""; $("np-desc").value = "";
+    loadProjects();
+  } catch (err) { renderError($("ingest-region"), err, createProject); }
+}
+
+let jobPollTimer = null;
+function stopJobPoll() { if (jobPollTimer) { clearTimeout(jobPollTimer); jobPollTimer = null; } }
+
+async function trackSeedJob(region, jobId) {
+  const t0 = Date.now();
+  region.innerHTML = busyHTML("Seeding corpus", t0); startElapsedTicker(region);
+  let tries = 0;
+  const poll = async () => {
+    if (tries++ > 300) { region.innerHTML = `<div class="err" role="alert">Seed job did not finish — check the Jobs tab.</div>`; return; }
+    const job = await api(`/api/v1/jobs/${jobId}`);
+    if (job.status === "completed") {
+      stopJobPoll();
+      const r = job.result || {};
+      region.innerHTML = `<div class="hint">✓ Corpus ready in ${esc(r.project_id || "prj_demo")}:
+        ${r.documents ?? "?"} documents, ${r.chunks ?? "?"} chunks
+        (${r.documents_added ?? 0} newly added this run — unchanged docs are skipped by content hash).
+        <button class="linky" id="goto-investigate">Run your first investigation →</button></div>`;
+      $("goto-investigate")?.addEventListener("click", () => switchTab($("tab-investigate")));
+      loadHealth();
+    } else if (job.status === "failed") {
+      stopJobPoll();
+      region.innerHTML = `<div class="err" role="alert">✕ Seed failed: ${esc(job.error || "unknown error")}</div>
+        <div class="actions"><button class="secondary" data-reseed>Retry</button></div>`;
+      region.querySelector("[data-reseed]")?.addEventListener("click", () => seedDemo());
+    } else {
+      stopJobPoll();
+      jobPollTimer = setTimeout(() => poll().catch((err) => {
+        stopJobPoll();
+        renderError(region, err, () => trackSeedJob(region, jobId));
+      }), 1000);
+    }
+  };
+  try { await poll(); } catch (err) { stopJobPoll(); region.innerHTML = ""; renderError(region, err, seedDemo); }
+}
+
+async function seedDemo() {
+  const region = $("ingest-region");
+  try {
+    const j = await api("/api/v1/seed", {method:"POST"});
+    await trackSeedJob(region, j.job_id);
+  } catch (err) { renderError(region, err, seedDemo); }
+}
+
+async function registerAndSync() {
+  const region = $("ingest-region");
+  const projectId = $("src-project").value.trim(), name = $("src-name").value.trim(), path = $("src-path").value.trim();
+  if (!projectId || !path) { renderError(region, new Error("Project ID and path are required."), registerAndSync); return; }
+  try {
+    const src = await api("/api/v1/sources", {method:"POST",
+      body: JSON.stringify({project_id: projectId, name: name || path, kind:"file", config:{path}})});
+    const j = await api(`/api/v1/sources/${src.id}/sync`, {method:"POST",
+      body: JSON.stringify({project_id: projectId})});
+    const t0 = Date.now();
+    region.innerHTML = busyHTML(`Syncing ${esc(src.name)}`, t0); startElapsedTicker(region);
+    let tries = 0;
+    const poll = async () => {
+      if (tries++ > 300) { region.innerHTML = `<div class="err" role="alert">Sync job did not finish — check the Jobs tab.</div>`; return; }
+      const job = await api(`/api/v1/jobs/${j.job_id}`);
+      if (job.status === "completed") {
+        stopJobPoll();
+        const r = job.result || {};
+        region.innerHTML = `<div class="hint">✓ Sync complete: ${r.documents_added ?? 0} documents added
+          (${r.documents ?? "?"} now in corpus, ${r.chunks ?? "?"} chunks). Re-syncing unchanged docs adds nothing — idempotent by design.</div>`;
+        loadHealth();
+      } else if (job.status === "failed") {
+        stopJobPoll();
+        region.innerHTML = `<div class="err" role="alert">✕ Sync failed: ${esc(job.error || "unknown")}</div>`;
+      } else {
+        stopJobPoll();
+        jobPollTimer = setTimeout(poll, 1000);
+      }
+    };
+    await poll();
+  } catch (err) { renderError(region, err, registerAndSync); }
+}
+
+async function submitFeedback() {
+  const region = $("fb-region"), inv = $("fb-inv").value.trim();
+  region.innerHTML = "";
+  if (!inv) { region.innerHTML = `<div class="err" role="alert">Investigation ID is required.</div>`; return; }
+  try {
+    const row = await api("/api/v1/feedback", {method:"POST", body: JSON.stringify({
+      trace_id: $("fb-inv").dataset.traceId || null, investigation_id: inv, citation_id:null,
+      category: $("fb-category").value,
+      rating: Number($("fb-rating").value), comment: $("fb-comment").value})});
+    region.innerHTML = `<div class="hint">✓ Feedback recorded for <span class="mono">${esc(inv)}</span>
+      (${esc($("fb-category").value)}, rating ${esc(String(row.rating))}).</div>`;
+    $("fb-comment").value = "";
+    loadReviewQueue();
+  } catch (err) { renderError(region, err, submitFeedback); }
+}
+
+async function loadReviewQueue() {
+  const region = $("review-region");
+  try {
+    const j = await api("/api/v1/feedback/review?limit=25");
+    const items = j.listed || [];
+    region.innerHTML = items.length === 0
+      ? `<p class="hint">Nothing waiting for review.</p>`
+      : `<div class="tbl-wrap"><table>
+          <thead><tr><th>Investigation</th><th>Category</th><th>Rating</th><th>Comment</th><th>When</th></tr></thead>
+          <tbody>${items.map((r) => `<tr>
+            <td class="mono">${esc(r.investigation_id || r.trace_id || "—")}</td>
+            <td>${esc(r.category)}</td><td class="tabular">${r.rating ?? "—"}</td>
+            <td>${esc(trunc(r.comment || "", 120))}</td>
+            <td style="white-space:nowrap;">${fmtTime(r.created_at)}</td></tr>`).join("")}</tbody></table></div>
+        <p class="hint">${j.candidates_total ?? items.length} candidate(s) total. Feedback never trains the model — it becomes an eval case only after human review.</p>`;
+  } catch (err) { renderError(region, err, loadReviewQueue); }
+}
+
+/* ---------------------------------------------------------------- search */
+function runSearch() {
+  const region = $("srch-region"), errEl = $("srch-errors");
+  const btn = $("btn-search"), cancel = $("btn-search-cancel");
+  const q = $("srch-query").value.trim(), p = $("srch-project").value, k = Number($("srch-k").value) || 5;
+  errEl.textContent = ""; region.innerHTML = "";
+  if (!q) { errEl.textContent = "Please enter a query."; return; }
+  const controller = new AbortController();
+  const t0 = Date.now();
+  btn.disabled = true; cancel.hidden = false;
+  cancel.onclick = () => controller.abort();
+  region.innerHTML = busyHTML("Searching", t0); startElapsedTicker(region);
+  (async () => {
+    const j = await api("/api/v1/search", {method:"POST",
+      body: JSON.stringify({query: q, project_id: p, top_k: k}), signal: controller.signal});
+    const cs = (j.items || []).map((x, i) => ({rank: i+1, id: x.chunk_id, source: x.source_uri || x.document_id || "?", score: x.final_score, text: x.text}));
+    region.innerHTML = `<div class="card"><div class="tbl-wrap"><table>
+      <thead><tr><th>Rank</th><th>Source</th><th>Score</th><th>Text</th></tr></thead>
+      <tbody>${cs.map((x) => `<tr>
+        <td class="tabular">${x.rank}</td>
+        <td class="mono">${esc(x.source)}</td>
+        <td class="tabular">${Number(x.score).toFixed(3)}</td>
+        <td style="white-space:pre-wrap;">${esc(trunc(x.text, 220))}</td></tr>`).join("")}</tbody></table></div>
+      <p class="hint">RRF-fused hybrid search (dense + BM25 → rerank → graph expansion).</p></div>`;
+  })().catch((err) => { region.innerHTML = ""; errEl.textContent = err?.name === "AbortError" ? "Request cancelled." : String(err?.message || err); })
+    .finally(() => { btn.disabled = false; cancel.hidden = true; });
+}
+
+/* ---------------------------------------------------------------- jobs */
+async function loadInvestigationList() {
+  const region = $("invlist-region");
+  try {
+    const j = await api("/api/v1/investigations?limit=25");
+    const items = j.items || [];
+    region.innerHTML = items.length === 0
+      ? `<div class="empty"><p>No investigations yet.</p><button class="linky" id="go-investigate">Go to the Investigate tab →</button></div>`
+      : `<div class="tbl-wrap"><table>
+          <thead><tr><th scope="col">Question</th><th scope="col">Status</th><th scope="col">Confidence</th><th scope="col">When</th></tr></thead>
+          <tbody>${items.map((r) => `<tr data-inv="${esc(r.id)}">
+            <td>${esc(trunc(r.question, 80))}</td>
+            <td>${statusBadge(r.status)}</td>
+            <td class="tabular">${Number(r.confidence ?? 0).toFixed(2)}</td>
+            <td style="white-space:nowrap;">${fmtTime(r.created_at)}</td></tr>`).join("")}</tbody></table></div>`;
+    $("go-investigate")?.addEventListener("click", () => switchTab($("tab-investigate")));
+    activateRows(region, (tr) => openInvestigation(tr.dataset.inv), "inv");
+    // keep auto-refresh while any investigation is still logically “open” isn’t possible (sync runs), so no poll here
+  } catch (err) { renderError(region, err, loadInvestigationList); }
+}
+
+async function openInvestigation(id) {
+  const region = $("invdetail-region");
+  region.innerHTML = busyHTML("Loading investigation", Date.now()); startElapsedTicker(region);
+  try {
+    const row = await api(`/api/v1/investigations/${id}`);
+    const detail = {...row}; delete detail.trace;
+    region.innerHTML = `${investigateHTML(detail)}
+      <div class="card">
+        <div class="actions"><button class="linky" id="btn-inv-json" aria-expanded="false">Raw JSON</button>
+        <button class="linky" id="btn-inv-feedback">Give feedback on this run</button></div>
+        <pre id="inv-raw" hidden>${esc(JSON.stringify(row, null, 2))}</pre>
+      </div>`;
+    $("btn-inv-json").addEventListener("click", () => toggleAria($("btn-inv-json"), $("inv-raw")));
+    $("btn-inv-feedback").addEventListener("click", () => {
+      $("fb-inv").value = id;
+      if (row.trace_id) $("fb-inv").dataset.traceId = row.trace_id;
+      switchTab($("tab-projects"));
+      $("fb-comment").focus();
+    });
+    const approveBtn = region.querySelector("[data-approve]");
+    if (approveBtn) approveBtn.addEventListener("click", () =>
+      reRunWithApproval(row.question, row.project_id, approveBtn.dataset.approve));
+  } catch (err) { renderError(region, err, () => openInvestigation(id)); }
+}
+
+async function loadJobs() {
+  const region = $("jobs-region");
+  try {
+    const rows = await api("/api/v1/jobs");
+    const items = (rows.items || [])
+      .filter((r) => ["source_sync","evaluation","demo_seed","ingest"].includes(r.kind))
+      .sort((a, b) => (b.created_at || "").localeCompare(a.created_at || "")).slice(0, 40);
+    if (items.length === 0) { region.innerHTML = `<p class="hint">No background jobs yet.</p>`; return; }
+    region.innerHTML = `<div class="tbl-wrap"><table>
+      <thead><tr><th>Kind</th><th>Status</th><th>Project</th><th>Created</th><th>Elapsed</th></tr></thead>
+      <tbody>${items.map((r) => {
+        let extra = `<td class="tabular">${r.latency_ms != null ? Math.round(r.latency_ms) + " ms" : "—"}</td>`;
+        return `<tr><td><span class="badge st-${esc(r.status)}">${esc(r.kind)}</span></td>
+          <td>${statusBadge(r.status)}</td><td class="mono">${esc(r.project_id || "—")}</td>
+          <td style="white-space:nowrap;">${fmtTime(r.created_at)}</td>${extra}</tr>`;
+      }).join("")}</tbody></table></div>`;
+    if (items.some((r) => r.status === "running")) {
+      stopJobPoll();
+      jobPollTimer = setTimeout(loadJobs, 2000);
+    }
+  } catch (err) { renderError(region, err, loadJobs); }
+}
+/* GET /api/v1/jobs — job listing (new endpoint) */
+
+/* ---------------------------------------------------------------- metrics */
+function flatten(obj, prefix = "", orig = null) {
+  orig = orig || {rows: [], seenMin: {}, seenMax: {}};
+  for (const [k, v] of Object.entries(obj)) {
+    const key = prefix ? prefix + "." + k : k;
+    if (v && typeof v === "object") { flatten(v, key, orig); continue; }
+    orig.rows.push([key, v]);
+    const simple = key.split(".").pop();
+    orig.seenMin[simple] = Math.min(orig.seenMin[simple] ?? Infinity, v);
+    orig.seenMax[simple] = Math.max(orig.seenMax[simple] ?? -Infinity, v);
+  }
+  return orig;
+}
+
+async function loadMetrics() {
+  const tiles = $("tile-region"), bar = $("statusbar-region"), region = $("metrics-region");
+  tiles.innerHTML = busyHTML("Loading metrics", Date.now()); startElapsedTicker(tiles);
+  try {
+    const j = await api("/metrics");
+    /* tiles: the numbers people actually want first (UX-14) */
+    const req = j.requests || {}, models = j.models || {}, retr = j.retrieval || {};
+    tiles.innerHTML = `
+      <div class="tile"><div class="v tabular">${req.total ?? 0}</div><div class="k">Requests</div></div>
+      <div class="tile"><div class="v tabular">${req.avg_latency_ms != null ? Math.round(req.avg_latency_ms) + " ms" : "—"}</div><div class="k">Avg latency</div></div>
+      <div class="tile"><div class="v tabular">${models.total_tokens ?? 0}</div><div class="k">Tokens</div></div>
+      <div class="tile"><div class="v tabular">$${(models.total_estimated_cost_usd ?? 0).toFixed(4)}</div><div class="k">Est. cost</div></div>
+      <div class="tile"><div class="v tabular">${((req.abstention_rate ?? 0) * 100).toFixed(1)}%</div><div class="k">Abstention rate</div></div>
+      <div class="tile"><div class="v tabular">${((retr.empty_rate ?? 0) * 100).toFixed(1)}%</div><div class="k">Empty-retrieval rate</div></div>`;
+    /* verdict status distribution: inline colored chips (UX-14) */
+    const byStatus = req.by_status || {};
+    const total = Object.values(byStatus).reduce((a, b) => a + b, 0) || 1;
+    bar.innerHTML = Object.keys(byStatus).length === 0 ? "" :
+      `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        ${Object.entries(byStatus).map(([s, n]) =>
+          `<span class="badge st-${esc(s)}" title="${esc(STATUS_TEXT[s] || "")}">
+            ${esc(s)} ${n} (${Math.round(100 * n / total)}%)</span>`).join("")}</div>`;
+    /* full tree (details), duplicate leaf keys surfaced honestly */
+    const flat = flatten(j);
+    const rows = flat.rows.map(([k, v]) => {
+      const simple = k.split(".").pop();
+      const warning = flat.seenMin[simple] !== flat.seenMax[simple] ? " ⚠ different across sections" : "";
+      const val = typeof v === "number" ? (Number.isInteger(v) ? v : Number(v.toFixed(4))) : String(v);
+      return `<tr><td class="mono">${esc(k)}</td><td class="mono">${esc(String(val))}${warning && `<span class="title-hint">${warning}</span>`}</td></tr>`;
+    }).join("");
+    region.innerHTML = `<table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } catch (err) { renderError(tiles, err, loadMetrics); }
+}
+
+/* ---------------------------------------------------------------- traces */
+async function loadTraceList() {
+  const region = $("traces-region");
+  try {
+    const j = await api("/api/v1/traces?limit=25");
+    const items = j.items || [];
+    if (items.length === 0) {
+      region.innerHTML = `<div class="empty"><p>No traces yet — run an investigation first.</p>
+        <button class="linky" id="go-investigate-2">Go to the Investigate tab →</button></div>`;
+      $("go-investigate-2")?.addEventListener("click", () => switchTab($("tab-investigate")));
+      return;
+    }
+    region.innerHTML = `<div class="tbl-wrap"><table>
+      <thead><tr><th scope="col">Trace</th><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Started</th><th scope="col">Spans</th></tr></thead>
+      <tbody>${items.map((t) => `<tr data-trace="${esc(t.trace_id)}">
+        <td class="mono">${esc(t.trace_id)}</td><td>${esc(t.name)}</td>
+        <td>${statusBadge(t.status)}</td><td style="white-space:nowrap;">${fmtTime(t.started_at)}</td>
+        <td class="tabular">${t.span_count}</td></tr>`).join("")}</tbody></table></div>`;
+    activateRows(region, (tr) => { $("trace-id").value = tr.dataset.trace; loadTrace(); }, "trace");
+  } catch (err) { renderError(region, err, loadTraceList); }
+}
+
+async function loadTrace() {
+  const id = $("trace-id").value.trim(), errEl = $("trace-errors"), detail = $("trace-detail-region");
+  errEl.textContent = ""; detail.innerHTML = "";
+  if (!id) { errEl.textContent = "Pick a trace from the list, or paste an ID."; return; }
+  detail.innerHTML = busyHTML("Loading trace", Date.now()); startElapsedTicker(detail);
+  try {
+    const j = await api(`/api/v1/traces/${id}`);
+    const tokens = j.tokens || {};
+    detail.innerHTML = `<div class="card">
+      <h2 style="text-transform:none; letter-spacing:0;">Trace ${esc(j.trace_id)}</h2>
+      <p class="hint">Status <b>${esc(j.status)}</b> · started ${esc(fmtTime(j.started_at))} · latency ${j.latency_ms ?? "?"} ms
+        · ${j.model_calls ?? 0} model calls · ${tokens.total_tokens ?? 0} tokens · est. $${Number(j.cost_usd ?? 0).toFixed(4)}</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th scope="col">Span</th><th scope="col">Kind</th><th scope="col">Status</th><th scope="col">Duration</th></tr></thead>
+        <tbody>${(j.spans || []).map((s) => `<tr data-span="${esc(s.span_id)}" data-idx="${esc(String(s._i ?? ""))}">
+          <td>${esc(s.name)}</td><td class="mono">${esc(s.kind)}</td><td>${statusBadge(s.status)}</td>
+          <td class="tabular">${s.duration_ms != null ? s.duration_ms.toFixed(1) + " ms" : "—"}</td></tr>`).join("")}</tbody></table></div>
+      <details><summary>Raw JSON</summary><pre>${esc(JSON.stringify(j, null, 2))}</pre></details>
+    </div>`;
+    detail.querySelectorAll("[data-span]").forEach((tr) => {
+      if (!tr.hasAttribute("tabindex")) { tr.setAttribute("tabindex", "0"); tr.setAttribute("role", "button"); }
+      const toggleSpan = () => {
+        const span = (j.spans || []).find((s) => s.span_id === tr.dataset.span);
+        const pre = tr.nextElementSibling && tr.nextElementSibling.tagName === "TR" ? tr.nextElementSibling.querySelector("pre") : null;
+        if (pre) { pre.closest("tr").remove(); return; }
+        const row = document.createElement("tr");
+        row.innerHTML = `<td colspan="4"><pre style="margin:6px 0;">${esc(JSON.stringify(span.attributes, null, 2))}</pre></td>`;
+        tr.after(row);
+      };
+      tr.addEventListener("click", toggleSpan);
+      tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleSpan(); } });
+    });
+  } catch (err) { detail.innerHTML = ""; errEl.textContent = String(err?.message || err); }
+}
+
+/* ---------------------------------------------------------------- evaluations */
+let evalPollTimer = null;
+async function runEvaluation() {
+  const region = $("eval-region"), errEl = $("eval-errors");
+  const btn = $("btn-run-eval"), cancel = $("btn-eval-cancel");
+  errEl.textContent = "";
+  const controller = new AbortController();
+  btn.disabled = true; cancel.hidden = false;
+  cancel.onclick = () => controller.abort();
+  region.innerHTML = busyHTML("Queueing evaluation", Date.now());
+  try {
+    const j = await api("/api/v1/evaluations/run", {method:"POST", body:"{}", signal: controller.signal});
+    region.innerHTML = busyHTML("Running golden evaluation (17 cases)", Date.now()); startElapsedTicker(region);
+    let tries = 0;
+    const poll = async () => {
+      if (tries++ > 300) { region.innerHTML = `<div class="err" role="alert">Eval job did not finish — check the Jobs tab.</div>`; return; }
+      const job = await api(`/api/v1/jobs/${j.job_id}`);
+      if (job.status === "completed") { clearTimeout(evalPollTimer); evalPollTimer = null; renderEvalReport(job.result); }
+      else if (job.status === "failed") {
+        clearTimeout(evalPollTimer); evalPollTimer = null;
+        region.innerHTML = `<div class="err" role="alert">✕ Evaluation failed: ${esc(job.error || "unknown")}</div>`;
+      } else { clearTimeout(evalPollTimer); evalPollTimer = setTimeout(poll, 1500); }
+    };
+    await poll();
+  } catch (err) {
+    region.innerHTML = "";
+    errEl.textContent = err?.name === "AbortError" ? "Cancelled." : String(err?.message || err);
+  } finally { btn.disabled = false; cancel.hidden = true; }
+}
+
+function renderEvalReport(report) {
+  const region = $("eval-region");
+  if (!report) { region.innerHTML = `<p class="hint">No report payload on this run.</p>`; return; }
+  const m = report.metrics || {};
+  const gateNames = Object.keys(report.gates || {});
+  const failed = new Set((report.gates_failed || []).map((f) => f.split("=")[0]));
+  const gateRows = gateNames.map((g) => `
+    <tr><td class="mono">${esc(g)}</td><td class="tabular">${report.gates[g]}</td>
+      <td>${failed.has(g) ? '<span class="badge st-CONTRADICTED">fail</span>' : '<span class="badge st-SUPPORTED">pass</span>'}</td></tr>`).join("");
+  const metricRows = Object.entries(m).map(([k, v]) => `
+    <tr><td class="mono">${esc(k)}</td><td class="tabular">${v == null ? "—" : esc(String(v))}</td></tr>`).join("");
+  region.innerHTML = `<div class="card">
+    <h2 style="text-transform:none; letter-spacing:0;">Run ${esc(report.id)}
+      <span class="badge ${report.passed ? "st-SUCCEEDED" : "st-failed"}">${report.passed ? "PASSED" : "FAILED"}</span></h2>
+    <p class="hint">${m.cases ?? "?"} cases · created ${fmtTime(report.created_at)} · projects ${esc((report.project_ids || []).join(", "))}</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th scope="col">Gate</th><th scope="col">Threshold</th><th scope="col">Result</th></tr></thead>
+      <tbody>${gateRows}</tbody></table></div>
+    <details open><summary>Metrics</summary><div class="tbl-wrap"><table>
+      <thead><tr><th scope="col">Metric</th><th scope="col">Value</th></tr></thead>
+      <tbody>${metricRows}</tbody></table></div></details>
+    ${(report.gates_failed || []).length ? `<div class="err" role="alert">Failed gates: ${esc(report.gates_failed.join("; "))}</div>` : `<p class="hint">✓ All quality gates passed.</p>`}
+  </div>`;
+}
+
+async function loadEvalById() {
+  const id = $("eval-id").value.trim(), region = $("eval-region");
+  region.innerHTML = "";
+  if (!id) return;
+  try {
+    const row = await api(`/api/v1/evaluations/${encodeURIComponent(id)}`);
+    renderEvalReport(row);
+  } catch (err) { renderError(region, err, loadEvalById); }
+}
+
+/* ---------------------------------------------------------------- health */
+async function loadHealth() {
+  const el = $("header-stats");
+  try {
+    const h = await api("/health");
+    el.textContent = `v${h.version} · ${h.projects} projects · ${h.documents} docs · ${h.chunks} chunks`;
+    const empty = h.projects === 0 && h.documents === 0;
+    if (empty && !window._emptyPrompted) {
+      window._emptyPrompted = true;
+      // nudge first-timers: an empty store has nothing to investigate (UX-9)
+      const region = $("inv-region");
+      region.innerHTML = `<div class="empty"><p>This VeriForge instance is empty — no corpus ingested yet.</p>
+        <button class="primary" id="btn-seed-hero">Seed the demo corpus (prj_demo)</button>
+        <p class="hint">Or register a real source in the Projects &amp; Sources tab.</p></div>`;
+      $("btn-seed-hero").addEventListener("click", seedDemo);
+      loadProjects();
+    }
+  } catch { el.textContent = "API unreachable"; }
+}
+
+/* ---------------------------------------------------------------- tab a11y */
+const tabButtons = [...document.querySelectorAll('nav[role=tablist] button')];
+function switchTab(btn) {
+  tabButtons.forEach((b) => {
+    const selected = b === btn;
+    b.setAttribute("aria-selected", String(selected));
+    b.tabIndex = selected ? 0 : -1;
+    $(b.getAttribute("aria-controls")).classList.toggle("active", selected);
+    $(b.getAttribute("aria-controls")).hidden = !selected;
+  });
+  btn.focus({preventScroll: true});
+  onTabEnter(btn.getAttribute("aria-controls"));
+}
+function onTabEnter(panelId) {
+  stopJobPoll();
+  if (panelId === "panel-projects") { loadProjects(); loadReviewQueue(); }
+  if (panelId === "panel-jobs") { loadInvestigationList(); loadJobs(); }
+  if (panelId === "panel-evals") { /* results persist until re-run */ }
+  if (panelId === "panel-metrics") loadMetrics();
+  if (panelId === "panel-traces") loadTraceList();
+}
+$("tabs").addEventListener("click", (e) => { const btn = e.target.closest('[role=tab]'); if (btn) switchTab(btn); });
+$("tabs").addEventListener("keydown", (e) => {
+  const idx = tabButtons.findIndex((b) => b.getAttribute("aria-selected") === "true");
+  let next = null;
+  if (e.key === "ArrowRight") next = tabButtons[(idx + 1) % tabButtons.length];
+  if (e.key === "ArrowLeft") next = tabButtons[(idx - 1 + tabButtons.length) % tabButtons.length];
+  if (e.key === "Home") next = tabButtons[0];
+  if (e.key === "End") next = tabButtons[tabButtons.length - 1];
+  if (next) { e.preventDefault(); switchTab(next); }
+});
+
+/* ---------------------------------------------------------------- init */
+$("btn-investigate").addEventListener("click", runInvestigations);
+$("btn-search").addEventListener("click", runSearch);
+$("btn-load-trace").addEventListener("click", loadTrace);
+$("btn-create-project").addEventListener("click", createProject);
+$("btn-seed").addEventListener("click", seedDemo);
+$("btn-register-source").addEventListener("click", registerAndSync);
+$("btn-feedback").addEventListener("click", submitFeedback);
+$("btn-refresh-review").addEventListener("click", loadReviewQueue);
+$("btn-refresh-inv").addEventListener("click", loadInvestigationList);
+$("btn-refresh-jobs").addEventListener("click", loadJobs);
+$("btn-refresh-traces").addEventListener("click", loadTraceList);
+$("btn-run-eval").addEventListener("click", runEvaluation);
+$("btn-load-eval").addEventListener("click", loadEvalById);
+
+loadHealth();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+# Default values for the veriforge chart.
+
+image:
+  repository: veriforge
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# Shared environment for both the API and the worker.
+# VF_HOME is where the JSONL stores live; it must point at the PVC mount.
+env:
+  VF_MODEL_PROVIDER: mock
+  VF_MODEL_FAST: mock-fast
+  VF_MODEL_STRONG: mock-strong
+  VF_MODEL_EMBEDDING: bge-m3
+  VF_RETRIEVAL_MODE: hybrid
+  VF_RETRIEVAL_TOP_K: "8"
+  VF_MAX_MODEL_CALLS: "12"
+  VF_MAX_TOTAL_TOKENS: "12000"
+  VF_MAX_LATENCY_SECONDS: "60"
+  VF_PII_REDACTION: "true"
+  VF_INJECTION_SCAN: "true"
+  # For a live provider, switch to e.g. openai and add secrets via extraEnvFrom:
+  # OPENAI_API_KEY: set from a Secret, never in values.
+
+api:
+  replicas: 1
+  service:
+    type: ClusterIP
+    port: 8000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+worker:
+  enabled: true
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+# JSONL persistence: the append-only stores under $VF_HOME are the source of
+# truth, so the PVC is strongly recommended outside throwaway clusters.
+persistence:
+  enabled: true
+  size: 5Gi
+  storageClass: ""
+  accessMode: ReadWriteOnce
+
+serviceAccount:
+  create: false
+  name: ""
+  annotations: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: veriforge.local
+  path: /
+  pathType: Prefix
+  tls: []

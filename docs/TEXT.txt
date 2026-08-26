@@ -1,0 +1,332 @@
+# Flagship open-source project proposal: **VeriForge — Evidence-First Autonomous RAGOps Platform**
+
+## 1. The idea
+
+I recommend building **VeriForge**, an open-source platform that transforms continuously changing technical knowledge into **auditable, reliable, and continuously evaluated AI decisions**.
+
+It is not just another chatbot. VeriForge ingests documentation, GitHub repositories, issues, pull requests, RFCs, PDFs, API specifications, and incident reports. A team can then ask questions such as:
+
+> “Why did the API integration fail after version 3.2, which source proves the cause, and what code changes should we make?”
+
+The system uses multiple specialized agents to investigate the question, retrieve evidence, detect contradictions, verify the answer, and produce a recommendation with citations, confidence scores, source freshness, and a complete reasoning trace.
+
+The most original feature is that VeriForge is designed to **know when not to answer**. Instead of generating an unsupported response, it can report that the evidence is incomplete, that two sources contradict each other, or that the retrieved documentation is probably outdated.
+
+| Element | Description |
+|---|---|
+| Project name | **VeriForge** |
+| Category | LLMOps, RAG, Agentic AI, MLOps, AI observability |
+| Main users | AI engineers, platform teams, SRE teams, developers, technical support teams |
+| Core problem | LLM systems frequently produce answers that are plausible but outdated, poorly sourced, or impossible to audit |
+| Main innovation | Evidence graph, contradiction detection, source-freshness scoring, autonomous verification, and continuous RAG evaluation |
+| Open-source value | A reusable production blueprint for building trustworthy agentic RAG systems |
+
+## 2. Why this project is excellent for your CV
+
+A normal RAG chatbot demonstrates document loading, embeddings, vector search, and prompting. VeriForge demonstrates much more: **data engineering, model serving, retrieval engineering, multi-agent orchestration, evaluation, observability, security, CI/CD, deployment, and product design**.
+
+It gives you a strong opportunity to show that you understand the full lifecycle of AI systems rather than only calling an LLM API.
+
+| Skill area | What VeriForge demonstrates |
+|---|---|
+| LLM engineering | Prompt design, structured outputs, function calling, model routing, fallback models, token and cost management |
+| RAG engineering | Hybrid retrieval, metadata filtering, reranking, query decomposition, parent-child chunks, graph RAG, citation generation |
+| Agentic AI | Planner, researcher, retriever, verifier, critic, and report-generation agents coordinated through a stateful workflow |
+| MLOps | Dataset versioning, experiment tracking, model evaluation, regression tests, CI/CD, containers, deployment, monitoring |
+| LLMOps | Prompt registry, traces, latency tracking, token usage, cost monitoring, feedback loops, quality dashboards, evaluation pipelines |
+| Data engineering | Connectors, document parsing, normalization, deduplication, incremental indexing, metadata management, data lineage |
+| Software engineering | Typed Python, REST APIs, asynchronous jobs, unit tests, integration tests, architecture documentation, versioned APIs |
+| AI security | Prompt-injection detection, PII redaction, tenant isolation, tool permissions, sandboxed execution, content filtering |
+| Product thinking | Explainable answers, human approval, confidence levels, source inspection, feedback collection, operational dashboards |
+
+## 3. Core product features
+
+### Evidence-grounded question answering
+
+Users submit a question through a web interface or REST API. VeriForge decomposes the question into smaller research tasks, searches multiple knowledge sources, reranks the evidence, and produces a final response containing citations linked to the original documents.
+
+Each answer should expose the following information:
+
+| Output | Purpose |
+|---|---|
+| Final answer | A concise response generated from retrieved evidence |
+| Evidence cards | The exact document passages used by the model |
+| Citation links | Direct links to files, GitHub issues, commits, or documentation pages |
+| Confidence score | A calibrated estimate based on evidence quality and agreement |
+| Freshness score | A signal indicating whether the evidence may be outdated |
+| Contradiction warning | A warning when sources disagree |
+| Agent trace | A visual record of the investigation workflow |
+| Abstention reason | An explanation when the system refuses to answer confidently |
+
+### Autonomous technical investigation
+
+The user can select an investigation mode such as **debugging an incident**, **comparing API versions**, **reviewing a design proposal**, **summarizing a repository**, or **creating an implementation plan**.
+
+For example, an incident investigation can retrieve logs, recent commits, open issues, deployment changes, and documentation. The agents then construct a timeline, identify probable causes, list supporting evidence, and propose remediation steps. Any action that changes code or infrastructure remains behind a human approval gate.
+
+### Evidence graph and contradiction detection
+
+In addition to a vector database, VeriForge maintains a lightweight knowledge graph containing entities such as services, versions, APIs, repositories, incidents, dependencies, people, and dates. This enables questions involving relationships and time, such as:
+
+> “Which services depend on the deprecated endpoint, and what changed between the previous and current version?”
+
+The system also compares retrieved sources for conflicting claims. If an old README says that an endpoint is active but a newer API specification marks it as deprecated, the answer displays the conflict instead of silently choosing one source.
+
+### Continuous RAG quality monitoring
+
+Every deployment can run an evaluation suite containing representative questions and expected evidence. VeriForge measures retrieval quality, citation correctness, answer faithfulness, answer relevance, latency, token usage, and cost.
+
+A pull request that degrades retrieval quality or increases hallucination risk can fail automatically, just as a normal software test would fail.
+
+## 4. Proposed architecture
+
+```text
+                 ┌─────────────────────────────────────────────┐
+                 │              Web UI / REST API              │
+                 │   Search • Investigations • Traces • Eval   │
+                 └──────────────────────┬──────────────────────┘
+                                        │
+                 ┌──────────────────────▼──────────────────────┐
+                 │          Agent Orchestration Layer           │
+                 │ Planner • Researcher • Retriever • Verifier │
+                 │ Critic • Report Writer • Human Approval     │
+                 └───────────────┬──────────────────┬───────────┘
+                                 │                  │
+              ┌──────────────────▼──────┐  ┌──────▼────────────────┐
+              │     Retrieval System    │  │    Model Gateway      │
+              │ Dense + BM25 + Rerank   │  │ Routing • Fallbacks   │
+              │ Query Rewrite + Graph   │  │ Cost • Rate Limits    │
+              └───────────────┬──────────┘  └──────────┬─────────────┘
+                              │                        │
+       ┌──────────────────────▼────────────────────────▼────────────┐
+       │                    Knowledge and Data Layer                 │
+       │ Object Storage • PostgreSQL • Vector DB • Graph DB • Cache  │
+       └──────────────────────┬─────────────────────────────────────┘
+                              │
+       ┌──────────────────────▼─────────────────────────────────────┐
+       │                    Ingestion and ETL Layer                  │
+       │ GitHub • URLs • PDFs • Markdown • OpenAPI • Logs • Webhooks │
+       └──────────────────────┬─────────────────────────────────────┘
+                              │
+       ┌──────────────────────▼─────────────────────────────────────┐
+       │                LLMOps / MLOps Control Plane                 │
+       │ Tracing • Prompt Registry • Evals • Drift • CI/CD • Metrics │
+       └─────────────────────────────────────────────────────────────┘
+```
+
+## 5. Recommended technology stack
+
+You should keep the first version modular so that users can run it locally with Docker Compose and later deploy it on Kubernetes.
+
+| Layer | Recommended technologies | Purpose |
+|---|---|---|
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy | Typed APIs and production services |
+| Agent orchestration | LangGraph or an equivalent state-machine workflow | Durable, inspectable, multi-step agent execution |
+| LLM access | OpenAI-compatible gateway with local-model support | Model routing, fallbacks, provider independence |
+| Local inference | Ollama for development; vLLM for scalable serving | Run open-weight models locally or on GPU infrastructure |
+| Embeddings | BGE-M3 or another multilingual embedding model | Semantic representation of documents and queries |
+| Reranking | BGE reranker or cross-encoder model | Improve relevance after initial retrieval |
+| Vector search | Qdrant or pgvector | Dense retrieval and metadata filtering |
+| Keyword search | OpenSearch or Elasticsearch | BM25 and exact-term retrieval |
+| Graph layer | Neo4j or PostgreSQL-based graph tables | Relationships, dependencies, versions, and provenance |
+| Database | PostgreSQL | Users, projects, jobs, feedback, evaluations, and metadata |
+| Object storage | MinIO or S3-compatible storage | Raw files, parsed documents, evaluation datasets, and artifacts |
+| Document processing | Docling, Unstructured, Apache Tika, or custom parsers | Extract text, tables, metadata, and page references |
+| Workflow jobs | Celery, Redis, or Temporal | Asynchronous ingestion and agent execution |
+| LLM observability | Langfuse and OpenTelemetry | Traces, prompts, token usage, latency, and cost |
+| Evaluation | Ragas, DeepEval, custom judges, and golden datasets | RAG quality and regression testing |
+| MLOps tracking | MLflow, DVC, and Git | Experiment, dataset, and model versioning |
+| Monitoring | Prometheus, Grafana, and structured logs | Infrastructure and service observability |
+| Security | Presidio, OPA, secret management, tool allowlists | PII protection, authorization, and controlled actions |
+| Frontend | Next.js, TypeScript, Tailwind CSS | Search, evidence inspection, agent traces, and dashboards |
+| Deployment | Docker Compose initially; Kubernetes and Helm later | Reproducible local and cloud deployment |
+| CI/CD | GitHub Actions | Tests, evaluation gates, container builds, and releases |
+
+A strong design decision is to support both **cloud models and local models**. This makes the project useful for teams with privacy requirements and demonstrates that you understand model abstraction rather than building around a single provider.
+
+## 6. Agent design
+
+The agents should not be autonomous in an uncontrolled way. They should operate as typed, permission-limited components within a state machine.
+
+| Agent | Responsibility | Permitted tools |
+|---|---|---|
+| Planner | Converts the user request into research tasks | No external write access |
+| Source Selector | Chooses the best data sources based on type and freshness | Search metadata only |
+| Retriever | Executes hybrid, filtered, and graph-aware retrieval | Read-only retrieval |
+| Researcher | Synthesizes intermediate evidence and identifies missing information | Read-only evidence access |
+| Contradiction Analyst | Compares conflicting claims and dates | Read-only evidence access |
+| Verifier | Checks citations, claim support, and answer faithfulness | Read-only evidence access |
+| Critic | Searches for unsupported assumptions and failure modes | Read-only evidence access |
+| Report Writer | Produces the final response, timeline, or implementation plan | No direct source modification |
+| Action Agent | Prepares a proposed code or configuration change | Sandboxed tools; human approval required |
+
+The most impressive engineering aspect is the **verification loop**. The first draft is not returned directly. The verifier checks whether each important claim is supported by retrieved evidence. The critic then attempts to find unsupported claims. The report writer produces the final answer only after the response passes defined quality thresholds.
+
+## 7. RAG techniques to implement progressively
+
+Do not attempt to implement every technique on the first day. Build the system in layers so the repository shows measurable improvement between versions.
+
+| Version | Retrieval capability |
+|---|---|
+| V0 | Basic chunking, embeddings, vector search, and citations |
+| V1 | Metadata filtering, document deduplication, hybrid BM25 plus dense retrieval |
+| V2 | Query rewriting, multi-query retrieval, parent-child chunks, and reranking |
+| V3 | Query decomposition, adaptive retrieval depth, and confidence estimation |
+| V4 | Knowledge graph, graph-aware retrieval, temporal filtering, and contradiction detection |
+| V5 | Retrieval policy learned from evaluation feedback and source-specific routing |
+
+This progression allows you to publish benchmark results showing how each engineering decision affects quality, latency, and cost.
+
+## 8. MLOps and LLMOps capabilities
+
+### MLOps layer
+
+The MLOps side should manage the traditional lifecycle around models, datasets, and evaluation artifacts. Every ingestion run receives a dataset version. Every embedding or reranker change is tracked as an experiment. Every release runs a repeatable evaluation suite before deployment.
+
+### LLMOps layer
+
+The LLMOps side should monitor the behavior of the complete LLM application rather than only the model. Each trace should record the prompt version, model, retrieved documents, tool calls, token counts, latency, cost estimate, user feedback, and evaluation score.
+
+| LLMOps capability | Implementation example |
+|---|---|
+| Prompt versioning | Git-backed prompts with a prompt registry |
+| Model routing | Route simple extraction to a small model and complex investigation to a stronger model |
+| Cost control | Per-request token budgets, model fallback policies, and cost dashboards |
+| Quality gates | Block releases when faithfulness or citation accuracy falls below a threshold |
+| Online feedback | Allow users to rate evidence quality and report incorrect answers |
+| Drift detection | Detect changes in document distributions, retrieval scores, and user questions |
+| Reproducibility | Store model, prompt, retrieval configuration, and source snapshot for every answer |
+| Safety | Detect prompt injection, malicious documents, secrets, PII, and unauthorized tool requests |
+
+## 9. Evaluation plan
+
+The project should include a public evaluation dataset created from a clearly licensed technical corpus. You can begin with documentation from open-source projects and create question-answer pairs with cited evidence. Each question should include the expected source document, relevant passage, answer type, and difficulty level.
+
+The most important point is to evaluate the entire system, not only whether the final answer sounds fluent.
+
+| Metric | What it measures |
+|---|---|
+| Recall@K | Whether relevant evidence appears in the top K retrieved passages |
+| MRR or nDCG | Whether relevant evidence appears near the top of the ranking |
+| Citation precision | Whether cited passages actually support the claims |
+| Faithfulness | Whether the answer is grounded in retrieved evidence |
+| Answer relevance | Whether the response addresses the user’s question |
+| Abstention precision | Whether the system refuses mainly when evidence is insufficient |
+| Contradiction detection F1 | Whether conflicting source claims are detected correctly |
+| Tool success rate | Whether agents select and use tools correctly |
+| End-to-end latency | Time from question to final answer |
+| Cost per request | Estimated model and infrastructure cost |
+| Human preference | Expert comparison against a baseline system |
+
+You should compare at least four configurations: a basic vector RAG baseline, hybrid RAG, agentic RAG with verification, and the complete evidence-graph system. This produces a compelling technical report instead of a project that only contains screenshots.
+
+## 10. Implementation roadmap
+
+### Phase 1: Strong MVP
+
+Build a local Docker Compose system with document upload, Markdown and PDF ingestion, PostgreSQL, Qdrant, hybrid retrieval, one LLM provider, citations, and a basic web interface. Add unit tests for parsing, chunking, retrieval, and citation formatting.
+
+### Phase 2: Production-quality RAG
+
+Add document versioning, incremental indexing, deduplication, metadata filters, query rewriting, reranking, answer confidence, source freshness, and an evaluation dataset. Publish baseline measurements in the README.
+
+### Phase 3: Agentic investigation
+
+Introduce a stateful workflow containing planner, retriever, researcher, verifier, critic, and report writer nodes. Add trace visualization and human approval for proposed actions. The system should support a debugging or API-version investigation workflow.
+
+### Phase 4: Evidence graph and reliability
+
+Add entity extraction, relationship construction, temporal reasoning, contradiction detection, and graph-aware retrieval. Implement abstention policies so that the system can explain why it does not have enough evidence.
+
+### Phase 5: LLMOps and deployment
+
+Add prompt versioning, model routing, cost tracking, OpenTelemetry traces, online feedback, drift monitoring, GitHub Actions, container publishing, Helm charts, and a public demo environment.
+
+| Milestone | Deliverable | Portfolio evidence |
+|---|---|---|
+| 1 | Local RAG assistant | Working demo and architecture diagram |
+| 2 | Evaluated hybrid RAG | Benchmark table and reproducible dataset |
+| 3 | Multi-agent investigation workflow | Agent graph and execution traces |
+| 4 | Evidence graph and contradiction detection | Graph visualization and reliability report |
+| 5 | Full LLMOps platform | Quality dashboard, CI gate, and deployment guide |
+
+## 11. Suggested repository structure
+
+```text
+veriforge/
+├── apps/
+│   ├── api/                    # FastAPI service
+│   ├── web/                    # Next.js interface
+│   └── worker/                 # Async ingestion and agent jobs
+├── packages/
+│   ├── ingestion/              # Parsers, normalization, chunking
+│   ├── retrieval/              # Hybrid search, reranking, graph retrieval
+│   ├── agents/                 # Typed agent workflows
+│   ├── evaluation/             # Golden datasets and evaluation runners
+│   ├── observability/          # Traces, metrics, cost accounting
+│   ├── security/               # PII, injection, permissions, policies
+│   └── model_gateway/          # Provider abstraction and routing
+├── data/
+│   ├── manifests/              # Dataset and source manifests
+│   └── evals/                  # Versioned evaluation cases
+├── prompts/                    # Versioned prompt templates
+├── infra/
+│   ├── docker-compose.yml
+│   ├── helm/
+│   └── terraform/
+├── notebooks/                  # Experiments and analysis
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   └── regression/
+├── docs/
+│   ├── architecture.md
+│   ├── threat-model.md
+│   ├── evaluation.md
+│   └── contributing.md
+└── README.md
+```
+
+## 12. What will make the GitHub repository look professional
+
+The README should begin with a one-sentence value proposition, a system diagram, a short recorded demo, a feature matrix, a reproducible quick-start command, benchmark results, limitations, threat modeling, and a roadmap. Include a small public dataset or a script that downloads only sources with compatible licenses.
+
+Create GitHub issues labeled **good first issue**, **retrieval**, **agents**, **evaluation**, **security**, and **observability**. Provide a contribution guide, code of conduct, security policy, Apache-2.0 or MIT license, changelog, release tags, and a sample configuration file with no secrets.
+
+A particularly strong addition would be a weekly automated benchmark that publishes a trend chart showing whether the latest version improved retrieval quality, citation accuracy, latency, and cost. This clearly communicates the difference between a demo and an operational AI platform.
+
+## 13. CV-ready description
+
+You could describe the finished project on your CV as follows:
+
+> **VeriForge — Open-Source Evidence-First RAGOps Platform**  
+> Designed and implemented a production-oriented agentic RAG platform that ingests versioned technical documentation, repositories, API specifications, and incident data; combines hybrid retrieval, reranking, graph-based context, temporal filtering, and multi-agent verification to generate citation-grounded responses with abstention and contradiction detection. Built an LLMOps control plane for prompt/model versioning, distributed tracing, token-cost monitoring, feedback collection, and automated RAG regression gates using Docker, FastAPI, PostgreSQL, Qdrant, LangGraph, MLflow, OpenTelemetry, and GitHub Actions.
+
+A shorter version for a one-page CV would be:
+
+> Built **VeriForge**, an open-source evidence-first RAGOps platform combining hybrid search, graph RAG, multi-agent verification, citation checking, contradiction detection, LLM observability, automated evaluations, and CI/CD quality gates.
+
+## 14. Interview talking points
+
+This project will give you strong answers to senior AI engineering questions. You can explain why vector search alone is insufficient, how you measure retrieval separately from generation, how you prevent an agent from taking unsafe actions, how you manage prompt and model changes, how you reduce inference cost, how you detect stale knowledge, and how you design an abstention policy.
+
+You will also be able to discuss practical trade-offs: Qdrant versus pgvector, graph RAG versus pure vector RAG, local models versus hosted models, synchronous versus asynchronous workflows, deterministic checks versus LLM judges, and accuracy versus latency and cost.
+
+## 15. Recommended starting scope
+
+Do not start with Kubernetes, ten agents, or ten model providers. The best first public release should be a polished local system with one ingestion path, one reliable retrieval pipeline, one verification workflow, a small evaluation dataset, a visible observability dashboard, and clear documentation.
+
+Your first target should be:
+
+| First-release requirement | Target |
+|---|---|
+| Data sources | Markdown, PDF, GitHub repository, and OpenAPI specification |
+| Retrieval | Hybrid dense plus BM25 retrieval with reranking |
+| Agents | Planner, researcher, verifier, and report writer |
+| Reliability | Citations, confidence, source freshness, and abstention |
+| Operations | Docker Compose, structured logs, traces, and token-cost tracking |
+| Evaluation | At least 50–100 versioned questions with expected evidence |
+| Demo | One technical incident investigation and one API migration investigation |
+| Documentation | Architecture, threat model, evaluation report, and quick start |
+
+**Final recommendation:** build VeriForge as a **reliability and observability platform for agentic RAG**, not as a generic chatbot. The combination of evidence graphs, contradiction detection, abstention, continuous evaluation, and LLMOps is distinctive, technically deep, and highly defensible during interviews.

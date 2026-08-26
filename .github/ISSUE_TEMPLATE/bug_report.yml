@@ -1,0 +1,75 @@
+name: Bug report
+description: Report a defect in VeriForge (retrieval, agents, evaluation, API, CLI, or dashboard).
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug.
+
+        **Security note:** do not use this form for vulnerabilities (prompt injection
+        bypass, PII/secret leakage, tool-policy bypass, cross-project data leakage).
+        Report those privately per [SECURITY.md](../SECURITY.md).
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and where it occurs (CLI, API, dashboard, worker).
+      placeholder: "`veriforge investigate ...` returns INSUFFICIENT_EVIDENCE even though the golden corpus contains the answer."
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps
+      description: |
+        Minimal, copy-pasteable steps. Start from a clean state where possible —
+        `veriforge demo` reseeds the demo project idempotently.
+      placeholder: |
+        1. `veriforge demo`
+        2. `veriforge investigate "Which authentication mechanism does the API use?"`
+        3. `veriforge search "..." --project prj_demo`
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual behavior
+      description: What did you expect to happen, and what happened instead? Include the verdict status if relevant.
+      placeholder: "Expected CONTRADICTED with both auth documents cited; got SUPPORTED citing only one."
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: Model provider
+      description: Value of `VF_MODEL_PROVIDER` (mock, openai, or ollama).
+      placeholder: mock
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "Ubuntu 24.04 / Windows 11 / macOS 15"
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      description: Output of `python --version` (VeriForge requires 3.11+).
+      placeholder: "3.11.9"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and trace ID
+      description: |
+        Relevant log output, API response bodies, or the `trace_id` of a failing
+        investigation (from the API response or traces endpoint). Wrap output in
+        code blocks. Remove any PII or secrets before pasting.
+      render: text
